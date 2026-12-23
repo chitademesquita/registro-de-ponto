@@ -6,6 +6,8 @@
 <meta name="theme-color" content="#2638b0">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icones/icone-192.png">
+<link rel="apple-touch-icon" href="icones/icone-iphone-180.png">
+<meta name="apple-mobile-web-app-title" content="Meu Ponto">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 @font-face{font-family:Barlow;font-weight:500;font-display:swap;src:url(fontes/barlow-500.woff2) format('woff2')}
@@ -25,6 +27,10 @@ button:disabled{opacity:.4;cursor:not-allowed}
 .top h1{font-size:22px;margin:0;flex:1}.top button{background:none;color:#fff;padding:8px 10px}
 .main{background:var(--blue);color:#fff}.alt{background:var(--field);color:var(--ink)}
 .aviso{margin:0;padding:10px 16px;text-align:center;background:var(--field)}
+/* só iPhone e iPad: campos de hora e data alinhados à esquerda e na largura certa */
+@supports (-webkit-touch-callout:none){input[type=time],input[type=date]{-webkit-appearance:none;appearance:none;text-align:left}input::-webkit-date-and-time-value{text-align:left}#data::-webkit-date-and-time-value{text-align:center}}
+/* navegadores antigos, sem light-dark(): usa sempre as cores claras */
+@supports not (color:light-dark(#000,#fff)){:root{color-scheme:light;--bg:#fff;--ink:#14183d;--soft:#5a5f80;--line:#d5d8ea;--act:#2638b0;--red:#c9261c;--field:#f0f2fc}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
 
@@ -35,6 +41,7 @@ button:disabled{opacity:.4;cursor:not-allowed}
 #inicio h1{font-size:38px;line-height:1.05;margin:0 0 6px}#inicio p{margin:0 0 28px;color:#dfe3ff}
 #inicio button{width:100%;min-height:60px;font-size:19px;margin-bottom:12px;background:#fff;color:#14183d}
 #inicio button+button{background:#1a2888;color:#fff}
+#inicio #i-ios{background:#1a2888;border-radius:10px;padding:12px 14px;margin:0 0 14px;font-size:16px;text-align:left}
 #inicio #i-msg{margin:4px 0 0;font-weight:600}
 #inicio p.aviso{background:#1a2888;border-radius:10px}#inicio #b-cad{background:none;min-height:48px;font-size:17px;margin:0;text-decoration:underline;text-underline-offset:4px}
 #inicio p#versao{margin:16px 0 0;font-size:14px}#inicio p#nova{margin:12px 0 0}#inicio #nova button{background:#fff;color:#14183d;min-height:48px;margin:8px 0 0}
@@ -44,7 +51,7 @@ button:disabled{opacity:.4;cursor:not-allowed}
 <svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="104" r="94" fill="#1a2888"/><circle cx="100" cy="100" r="94" fill="#dfe3ff"/><circle cx="100" cy="100" r="84" fill="#fff"/><g id="ticks" stroke="#14183d" stroke-linecap="round"></g><line id="hh" x1="100" y1="108" x2="100" y2="56" stroke="#14183d" stroke-width="8" stroke-linecap="round"/><line id="mm" x1="100" y1="110" x2="100" y2="34" stroke="#14183d" stroke-width="5" stroke-linecap="round"/><circle cx="100" cy="100" r="7" fill="#c9261c"/></svg>
 <h1>Controle de horas</h1><p id="hoje"></p>
 <p class="aviso" hidden></p>
-<div id="i-novo" hidden><button id="b-criar">Criar cadastro</button><button id="b-res">Já uso o app: restaurar cópia</button><p id="i-msg" role="status"></p></div>
+<div id="i-novo" hidden><p id="i-ios" hidden><b>No iPhone, instale antes de se cadastrar.</b><br>No Safari, toque em Compartilhar e em Adicionar à Tela de Início. Depois, abra pelo ícone. O que for cadastrado aqui no navegador não aparece no app instalado.</p><button id="b-criar">Criar cadastro</button><button id="b-res">Já uso o app: restaurar cópia</button><p id="i-msg" role="status"></p></div>
 <div id="i-uso" hidden>
 <button id="b-marcar">Marcar horas</button><button id="b-banco">Banco de dados</button>
 <button id="b-cad">Meu cadastro</button>
@@ -324,9 +331,19 @@ function planilha(){
 function baixar(nome,tipo,texto){
   const u=URL.createObjectURL(new Blob([texto],{type:tipo})),l=document.createElement('a');
   l.href=u;l.download=nome;document.body.append(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
+// iPhone e iPad: o arquivo sai pela folha de compartilhar, que tem "Salvar em Arquivos"
+const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+$('i-ios').hidden=!IOS||navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+// devolve false se a pessoa desistiu
+async function entregar(nome,tipo,texto){
+  if(IOS&&navigator.canShare){
+    const f=new File([texto],nome,{type:tipo.split(';')[0]});
+    if(navigator.canShare({files:[f]}))try{await navigator.share({files:[f]});return true}catch(e){if(e.name==='AbortError')return false}
+  }
+  baixar(nome,tipo,texto);return true}
 const bmsg=(t,e)=>{$('b-msg').textContent=t;$('b-msg').className=e?'falta':''};
 const nDias=n=>n+(n===1?' dia':' dias');
-$('baixar').onclick=()=>{if(ok){baixar('Controle de horas '+hoje()+'.csv','text/csv;charset=utf-8',planilha());bmsg('Planilha enviada para os downloads.')}};
+$('baixar').onclick=async()=>{if(ok&&await entregar('Controle de horas '+hoje()+'.csv','text/csv;charset=utf-8',planilha()))bmsg(IOS?'Planilha gerada.':'Planilha enviada para os downloads.')};
 
 // cópia de segurança: arquivo que o próprio app sabe restaurar
 const FORMATO='registro-de-ponto';
@@ -338,9 +355,9 @@ $('guardar').onclick=async()=>{
   if(!ok)return;if(envio)await envio;
   const registros={...rasc,...dados},n=Object.keys(registros).length;
   if(!n)return bmsg('Ainda não há registros para copiar.',1);
-  baixar('Copia do ponto '+hoje()+'.json','application/json',JSON.stringify({formato:FORMATO,versao:1,criada:new Date().toISOString(),cadastro:cad,registros},null,1));
+  if(!await entregar('Copia do ponto '+hoje()+'.json','application/json',JSON.stringify({formato:FORMATO,versao:1,criada:new Date().toISOString(),cadastro:cad,registros},null,1)))return bmsg('Cópia cancelada.',1);
   try{localStorage.setItem('ultimaCopia',hoje())}catch{}
-  ultima();bmsg('Cópia com '+nDias(n)+' enviada para os downloads. Guarde o arquivo fora do celular.')};
+  ultima();bmsg('Cópia com '+nDias(n)+(IOS?' gerada.':' enviada para os downloads.')+' Guarde o arquivo fora do celular.')};
 const ehData=s=>typeof s==='string'&&/^\d{4}-\d\d-\d\d$/.test(s)&&s>='2020-01-01'&&iso(dt(s))===s;
 const ehHora=h=>typeof h==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(h);
 function limpaCad(c){
