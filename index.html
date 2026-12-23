@@ -59,7 +59,7 @@ button:disabled{opacity:.4;cursor:not-allowed}
 .campo button{color:var(--act);padding:6px 12px;line-height:1.15}
 .campo button[aria-pressed]{color:var(--red);font-size:16px;padding:6px}.campo button[aria-pressed=true]{background:#c9261c;color:#fff}
 .campo.sr input{border-color:var(--red);color:var(--soft)}
-#red{width:100%;border:2px solid var(--line)}#red[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}#red-t{margin:8px 0 0;color:var(--soft);font-size:15px}
+#sal[aria-pressed=true],#red[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}#red-t{margin:8px 0 0;color:var(--soft);font-size:15px}
 #soma{display:flex;justify-content:space-between;align-items:baseline;gap:4px 16px;flex-wrap:wrap;margin:18px 0 12px}#soma b{font-size:28px}
 #msg{min-height:26px;margin:0 0 10px;font-weight:600}#msg.erro{color:var(--red)}
 #reg{width:100%;min-height:60px;font-size:20px}.dois{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.dois button{padding:8px;border:2px solid var(--line)}
@@ -72,8 +72,8 @@ dialog{border:0;border-radius:14px;background:var(--bg);color:var(--ink);padding
 <main class="view">
 <div class="dia"><button class="alt" id="ant" aria-label="Dia anterior">‹</button><div><h2 id="semana"></h2><input type="date" id="data" aria-label="Data da marcação"></div><button class="alt" id="prox" aria-label="Próximo dia">›</button></div>
 <div id="campos"></div>
-<button class="alt" id="red" aria-pressed="false">JORNADA REDUZIDA</button>
-<p id="red-t" hidden>Sem pausa para almoço? Deixe os dois campos do almoço em branco.</p>
+<div class="dois"><button class="alt" id="sal" aria-pressed="false">SEM ALMOÇO</button><button class="alt" id="red" aria-pressed="false">JORNADA REDUZIDA</button></div>
+<p id="red-t" hidden></p>
 <div id="soma"><span>Horas trabalhadas</span><b id="total">–</b></div>
 <p id="msg" role="status"></p>
 <button class="main" id="reg">REGISTRAR</button>
@@ -167,14 +167,14 @@ function turno(s){
 const jornada=h=>h?h[1]-h[0]-ALMOCO:0;
 const ajusta=(m,alvo,t)=>Math.abs(m-alvo)<=t?alvo:m;
 // minutos trabalhados no dia s, ou null se falta entrada ou saída. Sem as duas marcações do almoço, desconta 1h;
-// na jornada reduzida com o almoço em branco, não houve pausa e nada é descontado
+// no dia sem almoço, ou na jornada reduzida com o almoço em branco, não houve pausa e nada é descontado
 const calc=(r,s)=>{
   if(!r||[r.entrada,r.saida].some(v=>!v||v===SR))return null;
   let e=min(r.entrada),f=min(r.saida);const h=turno(s);
   if(h){e=ajusta(e,h[0],TOL);f=ajusta(f,h[1],TOL)}
   const tem=[r.almoco,r.retorno].every(v=>v&&v!==SR);
   return Math.max(0,f-e-(tem?ajusta(min(r.retorno)-min(r.almoco),ALMOCO,2*TOL):semPausa(r)?0:ALMOCO))};
-const semPausa=r=>!!r.reduzida&&!r.almoco&&!r.retorno;
+const semPausa=r=>!!(r.semAlmoco||r.reduzida)&&!r.almoco&&!r.retorno;
 // horas a mais: o que passa da jornada do dia; em dia fora da escala, tudo
 const extra=(s,m)=>Math.max(0,m-jornada(turno(s)));
 // período de ponto: do dia 16 ao dia 15 do mês seguinte, identificado pelo dia inicial
@@ -192,8 +192,13 @@ const bsr=k=>document.querySelector(`[data-sr=${k}]`);
 const marcaSR=(k,v)=>{bsr(k).setAttribute('aria-pressed',v);$(k).parentElement.classList.toggle('sr',v)};
 const por=(k,v)=>{marcaSR(k,v===SR);const n=v===SR?'':v||'';if($(k).value!==n)$(k).value=n};
 const red=()=>$('red').getAttribute('aria-pressed')==='true';
-const porRed=v=>{$('red').setAttribute('aria-pressed',!!v);$('red-t').hidden=!v};
-const lidos=()=>({...Object.fromEntries(F.map(([k])=>[k,bsr(k).getAttribute('aria-pressed')==='true'?SR:$(k).value])),reduzida:red()});
+const sal=()=>$('sal').getAttribute('aria-pressed')==='true';
+const porTipo=r=>{
+  const a=!!r.semAlmoco,b=!!r.reduzida;$('sal').setAttribute('aria-pressed',a);$('red').setAttribute('aria-pressed',b);
+  for(const k of['almoco','retorno'])$(k).parentElement.hidden=a;
+  $('red-t').hidden=!a&&!b;
+  $('red-t').textContent=a?'Dia sem pausa: nada é descontado das horas.':b?'Sem pausa para almoço? Toque também em SEM ALMOÇO.':''};
+const lidos=()=>({...Object.fromEntries(F.map(([k])=>[k,bsr(k).getAttribute('aria-pressed')==='true'?SR:$(k).value])),reduzida:red(),semAlmoco:sal()});
 // rascunho: horários ainda não registrados. Vão para o banco com tipo 'rascunho'.
 // fila: alterações que ainda não chegaram ao banco, com cópia à parte para o caso de o app fechar antes
 let rasc={},fila={},timer=0,envio=null,sig='';
@@ -201,7 +206,7 @@ const guardaF=()=>{try{localStorage.setItem('fila',JSON.stringify(fila));return 
 try{
   fila=JSON.parse(localStorage.getItem('fila'))||{};
 }catch{}
-const algum=r=>!!r&&(!!r.reduzida||F.some(([k])=>r[k]));
+const algum=r=>!!r&&(!!r.reduzida||!!r.semAlmoco||F.some(([k])=>r[k]));
 const assin=()=>JSON.stringify([dados[dia],rasc[dia]]);
 function editou(k){mexeu=true;total();
   if(dados[dia]){sujo=true;msg('');return}
@@ -230,7 +235,7 @@ function botoes(){
   const t=!ok||salvando,r=dados[dia];
   $('reg').disabled=t||dia>hoje();$('fds').disabled=t||!ehFds(dia);$('fer').disabled=t;
   $('reg').textContent=r?'ATUALIZAR REGISTRO':'REGISTRAR';$('apagar').hidden=!r;$('apagar').disabled=t;$('ant').disabled=dia<=INICIO}
-function preencher(){const r=dados[dia]||{...rasc[dia],...fila[dia]};F.forEach(([k])=>por(k,r[k]));porRed(r.reduzida);sujo=false;total()}
+function preencher(){const r=dados[dia]||{...rasc[dia],...fila[dia]};F.forEach(([k])=>por(k,r[k]));porTipo(r);sujo=false;total()}
 const faltasRH=r=>F.filter(([k])=>r[k]===SR).map(x=>x[1].toLowerCase()).join(', ');
 function situacao(){const r=dados[dia];
   msg(!r&&fila[dia]?'Salvando rascunho…':!r&&algum(rasc[dia])?'Rascunho guardado. Falta registrar.':r?(NOME[r.tipo]?'Registrado como '+NOME[r.tipo].toLowerCase()+'.':temSR(r)?'Registrado. Solicite ao RH a correção de: '+faltasRH(r)+'.':calc(r,dia)===null?'Registro incompleto. Complete os horários que faltam.':'Dia registrado.'):dia>hoje()?'Dia futuro: só é possível marcar folga.':'')}
@@ -255,7 +260,8 @@ function banco(){
     const m=ra?null:calc(r,s),c=tr.insertCell(),o=tr.insertCell();c.className='tot';o.className='obs';
     c.textContent=m===null?'–':hm(m);
     o.textContent=ra?'Falta registrar':temSR(r)?'Falar com RH: '+F.filter(([k])=>r[k]===SR).map(([k])=>CURTO[k]).join(', '):m===null?'Horário faltando':'';
-    if(r.reduzida){const e=document.createElement('span');e.textContent=(o.textContent?' · ':'')+'Jornada reduzida';o.append(e)}
+    const tp=[r.semAlmoco&&'Sem almoço',r.reduzida&&'Jornada reduzida'].filter(Boolean).join(' · ');
+    if(tp){const e=document.createElement('span');e.textContent=(o.textContent?' · ':'')+tp;o.append(e)}
     if(ra)continue;trab++;if(m===null)continue;
     tot+=m;const x=extra(s,m);ext+=x;
     if(x){const e=document.createElement('small');e.textContent='+'+(x<60?x+' min':hm(x));c.append(e)}
@@ -284,12 +290,17 @@ $('reg').onclick=()=>{const r=lidos();
   salvar({tipo:'trabalho',...r})};
 $('fds').onclick=()=>folga('fds');$('fer').onclick=()=>folga('feriado');
 $('apagar').onclick=async()=>{if(await confirma('Apagar o registro de '+curta(dia)+'? Não dá para desfazer.'))gravar(d=>d.delete(),s=>{delete dados[s];banco();if(dia===s)abrir(s,'Registro apagado.')})};
-async function mudar(s){if(s===dia)return;if(sujo&&(red()!==!!(dados[dia]||{}).reduzida||F.some(([k])=>lidos()[k]!==((dados[dia]||{})[k]||'')))&&!await confirma('Há horários não registrados em '+curta(dia)+'. Sair sem salvar?')){$('data').value=dia;return}abrir(s)}
+async function mudar(s){if(s===dia)return;if(sujo&&(red()!==!!(dados[dia]||{}).reduzida||sal()!==!!(dados[dia]||{}).semAlmoco||F.some(([k])=>lidos()[k]!==((dados[dia]||{})[k]||'')))&&!await confirma('Há horários não registrados em '+curta(dia)+'. Sair sem salvar?')){$('data').value=dia;return}abrir(s)}
 $('ant').onclick=()=>mudar(soma(dia,-1));$('prox').onclick=()=>mudar(soma(dia,1));
 $('data').onchange=e=>{const v=e.target.value;if(v&&v>=INICIO)mudar(v);else e.target.value=dia};
 $('campos').oninput=e=>{if(e.target.value)marcaSR(e.target.id,false);editou(e.target.id)};
 $('campos').onclick=e=>{const{agora:k,sr}=e.target.dataset;if(sr)por(sr,lidos()[sr]===SR?'':SR);else if(k){const d=new Date();por(k,p2(d.getHours())+':'+p2(d.getMinutes()))}else return;editou(sr||k)};
-$('red').onclick=()=>{porRed(!red());editou('reduzida')};
+$('red').onclick=()=>{porTipo({semAlmoco:sal(),reduzida:!red()});editou('reduzida')};
+$('sal').onclick=async()=>{
+  const l=lidos(),liga=!l.semAlmoco,d=dia;
+  if(liga&&(l.almoco||l.retorno)&&(!await confirma('As marcações do almoço deste dia serão apagadas. Continuar?')||d!==dia))return;
+  if(liga)for(const k of['almoco','retorno']){por(k,'');editou(k)}
+  porTipo({semAlmoco:liga,reduzida:red()});editou('semAlmoco')};
 $('mes').onchange=e=>{mes=e.target.value;banco()};
 $('linhas').onclick=async e=>{const s=e.target.dataset.dia;if(s){await mudar(s);ir('marcar')}};
 
@@ -302,7 +313,7 @@ function planilha(){
     const r=dados[s]||rasc[s],ra=!dados[s],p=periodo(s),tr=!NOME[r.tipo],m=tr&&!ra?calc(r,s):null,o=[];
     if(ra)o.push('Falta registrar');
     if(tr&&temSR(r))o.push('Falar com RH: '+F.filter(([k])=>r[k]===SR).map(([k])=>CURTO[k]).join(', '));
-    if(r.reduzida)o.push('Jornada reduzida');
+    if(r.semAlmoco)o.push('Sem almoço');if(r.reduzida)o.push('Jornada reduzida');
     L.push([br(p)+' a '+br(soma(proxP(p),-1)),br(s),semana(s),NOME[r.tipo]||(ra?'Rascunho':'Trabalho'),...F.map(([k])=>tr?h(r[k]):''),m===null?'':hhmm(m),m===null?'':hhmm(extra(s,m)),o.join(' / ')])}
   return '\ufeff'+L.map(l=>l.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(';')).join('\r\n')}
 function baixar(nome,tipo,texto){
@@ -340,7 +351,7 @@ function lerCopia(t){
   const l=Object.entries(o.registros).map(([s,v])=>{
     if(!ehData(s)||!v||!['trabalho','rascunho','fds','feriado'].includes(v.tipo))throw 0;
     const n={tipo:v.tipo,data:s,atualizado:typeof v.atualizado==='string'?v.atualizado:new Date().toISOString()};
-    if(!NOME[v.tipo]){for(const[k]of F){const h=v[k]||'';if(h!==''&&h!==SR&&!ehHora(h))throw 0;n[k]=h}n.reduzida=v.reduzida===true}
+    if(!NOME[v.tipo]){for(const[k]of F){const h=v[k]||'';if(h!==''&&h!==SR&&!ehHora(h))throw 0;n[k]=h}n.reduzida=v.reduzida===true;n.semAlmoco=v.semAlmoco===true;if(n.semAlmoco&&(n.almoco||n.retorno))throw 0}
     return[s,n]});
   return{l,c}}
 $('restaurar').onclick=$('c-res').onclick=()=>$('arq').click();
