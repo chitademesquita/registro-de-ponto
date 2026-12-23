@@ -35,6 +35,7 @@ button:disabled{opacity:.4;cursor:not-allowed}
 #inicio h1{font-size:38px;line-height:1.05;margin:0 0 6px}#inicio p{margin:0 0 28px;color:#dfe3ff}
 #inicio button{width:100%;min-height:60px;font-size:19px;margin-bottom:12px;background:#fff;color:#14183d}
 #inicio button+button{background:#1a2888;color:#fff}
+#inicio #i-msg{margin:4px 0 0;font-weight:600}
 #inicio p.aviso{background:#1a2888;border-radius:10px}#inicio #b-cad{background:none;min-height:48px;font-size:17px;margin:0;text-decoration:underline;text-underline-offset:4px}
 #inicio p#versao{margin:16px 0 0;font-size:14px}#inicio p#nova{margin:12px 0 0}#inicio #nova button{background:#fff;color:#14183d;min-height:48px;margin:8px 0 0}
 #inicio :focus-visible{outline-color:#fff}
@@ -43,8 +44,11 @@ button:disabled{opacity:.4;cursor:not-allowed}
 <svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="104" r="94" fill="#1a2888"/><circle cx="100" cy="100" r="94" fill="#dfe3ff"/><circle cx="100" cy="100" r="84" fill="#fff"/><g id="ticks" stroke="#14183d" stroke-linecap="round"></g><line id="hh" x1="100" y1="108" x2="100" y2="56" stroke="#14183d" stroke-width="8" stroke-linecap="round"/><line id="mm" x1="100" y1="110" x2="100" y2="34" stroke="#14183d" stroke-width="5" stroke-linecap="round"/><circle cx="100" cy="100" r="7" fill="#c9261c"/></svg>
 <h1>Controle de horas</h1><p id="hoje"></p>
 <p class="aviso" hidden></p>
+<div id="i-novo" hidden><button id="b-criar">Criar cadastro</button><button id="b-res">Já uso o app: restaurar cópia</button><p id="i-msg" role="status"></p></div>
+<div id="i-uso" hidden>
 <button id="b-marcar">Marcar horas</button><button id="b-banco">Banco de dados</button>
 <button id="b-cad">Meu cadastro</button>
+</div>
 <p id="nova" hidden>Há uma nova versão do app. <button id="b-nova">Atualizar agora</button></p>
 <p id="versao"></p>
 </div></main>
@@ -121,7 +125,7 @@ td button{background:none;padding:4px 0;color:var(--act);text-align:left;white-s
 #c-msg{min-height:26px;margin:10px 0;font-weight:600}#c-ok{width:100%;min-height:60px;font-size:20px}#c-res{width:100%;margin-top:10px;border:2px solid var(--line)}
 </style>
 <div id="cadastro" hidden>
-<header class="top"><div><button data-ir="inicio" id="c-volta">‹ Início</button><h1 id="c-h">Cadastro</h1></div></header>
+<header class="top"><div><button data-ir="inicio" id="c-volta">‹ Voltar</button><h1 id="c-h">Cadastro</h1></div></header>
 <p class="aviso" hidden></p>
 <main class="view">
 <p class="n" id="c-intro">Informe seus dados e sua escala uma única vez. Fica tudo guardado só neste celular.</p>
@@ -355,10 +359,10 @@ function lerCopia(t){
     if(!NOME[v.tipo]){for(const[k]of F){const h=v[k]||'';if(h!==''&&h!==SR&&!ehHora(h))throw 0;n[k]=h}n.reduzida=v.reduzida===true;n.semAlmoco=v.semAlmoco===true;if(n.semAlmoco&&(n.almoco||n.retorno))throw 0}
     return[s,n]});
   return{l,c}}
-$('restaurar').onclick=$('c-res').onclick=()=>$('arq').click();
+$('restaurar').onclick=$('c-res').onclick=$('b-res').onclick=()=>$('arq').click();
 $('arq').onchange=async e=>{
   const a=e.target.files[0];e.target.value='';if(!a||!ok)return;
-  const novo=!cad,diz=novo?cmsg:bmsg;
+  const novo=!cad,diz=!novo?bmsg:vista==='inicio'?t=>{$('i-msg').textContent=t}:cmsg;
   let l,c;try{({l,c}=lerCopia(await a.text()))}catch{return diz('Este arquivo não é uma cópia de segurança válida do app. Nada foi alterado.',1)}
   if(!l.length&&!c)return diz('A cópia está vazia. Nada foi alterado.',1);
   if(envio)await envio;
@@ -370,7 +374,7 @@ $('arq').onchange=async e=>{
   try{l.forEach(([s])=>delete fila[s]);guardaF();sujo=false;await db.restaurar(l,k)}
   catch{return diz('Não foi possível restaurar. Nada foi alterado.',1)}
   const t=nDias(l.length)+(l.length===1?' restaurado.':' restaurados.');
-  if(k){usar(k);escolhido=true;abrir(primeiro());ir('banco');bmsg(t)}else{formCad();cmsg(t+' Agora confira sua escala e confirme.')}};
+  if(k){usar(k);escolhido=true;abrir(primeiro());ir('banco');bmsg(t)}else{ir('cadastro');formCad();cmsg(t+' Agora confira sua escala e confirme.')}};
 
 // cadastro: nome, primeiro dia e escala por dia da semana
 const DS=[1,2,3,4,5,6,0],ND=['Domingo','Segunda-feira','Terça-feira','Quarta-feira','Quinta-feira','Sexta-feira','Sábado'];
@@ -393,7 +397,7 @@ function formCad(){
   const antes=Object.keys({...rasc,...dados}).sort()[0],e=cad?cad.escalas[cad.escalas.length-1].dias:antes?ANTIGA:null;
   $('c-nome').value=cad?cad.nome:'';$('c-ini').value=cad?cad.inicio:antes||hoje();
   DS.forEach(d=>{const h=e&&e[d];$('d'+d).checked=e?!!h:d>0&&d<6;$('e'+d).value=h?h[0]:'';$('s'+d).value=h?h[1]:''});
-  $('c-desde').value=hoje();$('c-desde-w').hidden=!cad;$('c-volta').hidden=!cad;$('c-res').hidden=!!cad;$('c-intro').hidden=!!cad;
+  $('c-desde').value=hoje();$('c-desde-w').hidden=!cad;$('c-res').hidden=!!cad;$('c-intro').hidden=!!cad;
   $('c-h').textContent=cad?'Meu cadastro':'Cadastro';$('c-ok').textContent=cad?'Salvar alterações':'Confirmar cadastro';
   tocouCad=false;cmsg('');contaCad()}
 $('cadastro').oninput=()=>{tocouCad=true;cmsg('');contaCad()};
@@ -420,11 +424,11 @@ $('c-ok').onclick=async()=>{
 
 const VS=['inicio','marcar','banco','cadastro'];
 let falhou=false,vista='';
-function tela(){let v=VS.includes(location.hash.slice(1))?location.hash.slice(1):'inicio';if(!cad&&!falhou)v='cadastro';if(v==='cadastro'&&vista!==v)formCad();vista=v;VS.forEach(x=>$(x).hidden=x!==v);if(v==='banco'){banco();ultima()}scrollTo(0,0)}
+function tela(){let v=VS.includes(location.hash.slice(1))?location.hash.slice(1):'inicio';const novo=!cad&&!falhou;if(novo&&v!=='cadastro')v='inicio';if(v==='cadastro'&&vista!==v&&!(novo&&tocouCad))formCad();vista=v;$('i-novo').hidden=!novo;$('i-uso').hidden=novo;$('i-msg').textContent='';VS.forEach(x=>$(x).hidden=x!==v);if(v==='banco'){banco();ultima()}scrollTo(0,0)}
 const ir=v=>{location.hash=v;tela()};
 addEventListener('hashchange',tela);
 document.querySelectorAll('[data-ir]').forEach(b=>b.onclick=()=>ir(b.dataset.ir));
-$('b-marcar').onclick=()=>ir('marcar');$('b-banco').onclick=()=>ir('banco');$('b-cad').onclick=()=>ir('cadastro');
+$('b-marcar').onclick=()=>ir('marcar');$('b-banco').onclick=()=>ir('banco');$('b-cad').onclick=$('b-criar').onclick=()=>ir('cadastro');
 function relogio(){const d=new Date(),m=d.getMinutes();$('hh').setAttribute('transform',`rotate(${(d.getHours()%12)*30+m/2} 100 100)`);$('mm').setAttribute('transform',`rotate(${m*6} 100 100)`);$('hoje').textContent=cap(d.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'}))}
 relogio();setInterval(relogio,10000);
 
