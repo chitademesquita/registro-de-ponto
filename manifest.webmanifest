@@ -1,7 +1,7 @@
 {
   "id": "/registro-de-ponto/",
   "name": "Controle de horas",
-  "short_name": "Controle de horas",
+  "short_name": "Meu Ponto",
   "description": "Registro pessoal de ponto, guardado só no celular.",
   "lang": "pt-BR",
   "start_url": "./",
