@@ -149,6 +149,19 @@ td button{background:none;padding:4px 0;color:var(--act);text-align:left;white-s
 <button class="alt" id="c-res">Já uso o app: restaurar cópia</button>
 </main></div>
 
+<style>
+#hora{width:min(92vw,360px);max-height:96vh;padding:18px 16px}
+#hora h2{margin:0;font-size:18px;text-align:center;color:var(--soft)}
+#h-v{margin:2px 0 12px;font-size:60px;line-height:1.1;font-weight:700;text-align:center}#h-v i{font-style:normal;color:var(--line)}
+#h-t{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#h-t button{min-height:54px;padding:4px;font-size:24px;background:var(--field);touch-action:manipulation}
+#h-a{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}#h-a button{padding:6px 2px;font-size:16px;min-height:52px}
+@media(max-height:560px){#h-v{font-size:40px}#h-t button{min-height:44px}}
+</style>
+<dialog id="hora" aria-labelledby="h-n"><h2 id="h-n"></h2><p id="h-v" role="status"></p>
+<div id="h-t"></div>
+<div id="h-a"><button class="alt" id="h-l">Limpar</button><button class="alt" id="h-c">Cancelar</button><button class="main" id="h-d">Definir</button></div></dialog>
+
 <dialog id="dlg"><p id="dlg-t"></p><div class="dois"><button class="alt" id="nao">Cancelar</button><button class="main" id="sim">Confirmar</button></div></dialog>
 
 <script src="versao.js"></script><script src="armazem.js"></script>
@@ -418,6 +431,25 @@ function formCad(){
   $('c-h').textContent=cad?'Meu cadastro':'Cadastro';$('c-ok').textContent=cad?'Salvar alterações':'Confirmar cadastro';
   tocouCad=false;cmsg('');contaCad()}
 $('cadastro').oninput=()=>{tocouCad=true;cmsg('');contaCad()};
+// Android: teclado de horário do próprio app, porque o relógio do sistema corta os botões em algumas telas
+if(/Android/.test(navigator.userAgent)){
+  let alvo=null,t='',novo=true;
+  // o que dá para digitar em seguida, para nunca formar um horário inválido
+  const pode=(x,d)=>x.length===0?true:x.length===1?x[0]<'2'||d<'4':x.length===2?d<'6':x.length===3;
+  const ver=()=>{
+    const x=(t+'----').slice(0,4).split('').map(c=>c==='-'?'<i>–</i>':c);$('h-v').innerHTML=x[0]+x[1]+':'+x[2]+x[3];
+    $('h-t').querySelectorAll('[data-n]').forEach(b=>b.disabled=!pode(novo?'':t,b.dataset.n));
+    $('h-t').lastElementChild.disabled=!t;$('h-d').disabled=t.length<4};
+  $('h-t').innerHTML=[1,2,3,4,5,6,7,8,9].map(n=>`<button data-n="${n}">${n}</button>`).join('')+'<span></span><button data-n="0">0</button><button data-x aria-label="Apagar último número">⌫</button>';
+  $('h-t').onclick=e=>{const b=e.target;
+    if('x'in b.dataset){t=t.slice(0,-1);novo=false}
+    else if(b.dataset.n){if(novo){t='';novo=false}const n=b.dataset.n;t+=t===''&&n>'2'?'0'+n:n}
+    else return;ver()};
+  const define=v=>{const a=alvo;$('hora').close();if(a.value!==v){a.value=v;a.dispatchEvent(new Event('input',{bubbles:true}))}};
+  $('h-d').onclick=()=>define(t.slice(0,2)+':'+t.slice(2));$('h-l').onclick=()=>define('');$('h-c').onclick=()=>$('hora').close();
+  document.querySelectorAll('input[type=time]').forEach(i=>{i.readOnly=true;
+    const c=F.find(([k])=>k===i.id);i.dataset.t=c?c[1]:ND[i.id[1]]+': '+(i.id[0]==='e'?'entrada':'saída');
+    i.addEventListener('click',e=>{e.preventDefault();alvo=i;t=i.value.replace(':','');novo=true;$('h-n').textContent=i.dataset.t;ver();$('hora').showModal()})})}
 $('c-rep').onclick=()=>{const m=modeloCad();DS.forEach(d=>{if($('d'+d).checked){$('e'+d).value=$('e'+m).value;$('s'+d).value=$('s'+m).value}});tocouCad=true;cmsg('');contaCad()};
 $('c-ok').onclick=async()=>{
   if(!ok)return;
