@@ -24,7 +24,7 @@ button:disabled{opacity:.4;cursor:not-allowed}
 .top{background:var(--blue);color:#fff}.top div{max-width:560px;margin:auto;padding:8px 16px;display:flex;align-items:center;gap:8px}
 .top h1{font-size:22px;margin:0;flex:1}.top button{background:none;color:#fff;padding:8px 10px}
 .main{background:var(--blue);color:#fff}.alt{background:var(--field);color:var(--ink)}
-#aviso{margin:0;padding:10px 16px;text-align:center;background:var(--field)}
+.aviso{margin:0;padding:10px 16px;text-align:center;background:var(--field)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
 
@@ -35,13 +35,16 @@ button:disabled{opacity:.4;cursor:not-allowed}
 #inicio h1{font-size:38px;line-height:1.05;margin:0 0 6px}#inicio p{margin:0 0 28px;color:#dfe3ff}
 #inicio button{width:100%;min-height:60px;font-size:19px;margin-bottom:12px;background:#fff;color:#14183d}
 #inicio button+button{background:#1a2888;color:#fff}
+#inicio p.aviso{background:#1a2888;border-radius:10px}#inicio #b-cad{background:none;min-height:48px;font-size:17px;margin:0;text-decoration:underline;text-underline-offset:4px}
 #inicio p#versao{margin:16px 0 0;font-size:14px}#inicio p#nova{margin:12px 0 0}#inicio #nova button{background:#fff;color:#14183d;min-height:48px;margin:8px 0 0}
 #inicio :focus-visible{outline-color:#fff}
 </style>
 <main id="inicio"><div>
 <svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="104" r="94" fill="#1a2888"/><circle cx="100" cy="100" r="94" fill="#dfe3ff"/><circle cx="100" cy="100" r="84" fill="#fff"/><g id="ticks" stroke="#14183d" stroke-linecap="round"></g><line id="hh" x1="100" y1="108" x2="100" y2="56" stroke="#14183d" stroke-width="8" stroke-linecap="round"/><line id="mm" x1="100" y1="110" x2="100" y2="34" stroke="#14183d" stroke-width="5" stroke-linecap="round"/><circle cx="100" cy="100" r="7" fill="#c9261c"/></svg>
 <h1>Controle de horas</h1><p id="hoje"></p>
+<p class="aviso" hidden></p>
 <button id="b-marcar">Marcar horas</button><button id="b-banco">Banco de dados</button>
+<button id="b-cad">Meu cadastro</button>
 <p id="nova" hidden>Há uma nova versão do app. <button id="b-nova">Atualizar agora</button></p>
 <p id="versao"></p>
 </div></main>
@@ -105,11 +108,41 @@ td button{background:none;padding:4px 0;color:var(--act);text-align:left;white-s
 <input type="file" id="arq" accept=".json,application/json" hidden>
 <p id="b-msg" role="status"></p></section></main></div>
 
+<style>
+#cadastro label.t{display:block;font-weight:600;margin:0 0 4px}
+#cadastro input:not([type=checkbox]){width:100%;min-height:52px;font-weight:600;border:2px solid var(--line);background:var(--field);border-radius:10px;padding:6px 10px}
+#cadastro .c{margin-bottom:18px}#cadastro h2{font-size:22px;margin:26px 0 4px}#cadastro .n{margin:0 0 12px;color:var(--soft);font-size:15px}
+.ds{border-top:1px solid var(--line);padding:6px 0}.ds label{display:flex;align-items:center;gap:12px;min-height:48px;font-weight:600;cursor:pointer}
+.ds label span{flex:1}.ds label b{color:var(--act)}.ds input[type=checkbox]{width:26px;height:26px;accent-color:var(--blue);flex:none;margin:0}
+.hs{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding-bottom:10px}.hs span{display:block;font-size:15px;color:var(--soft)}
+#c-rep{width:100%;margin-top:12px;color:var(--act)}
+#c-tot{display:flex;justify-content:space-between;align-items:baseline;gap:4px 16px;flex-wrap:wrap;margin:22px 0 4px}#c-tot b{font-size:34px;line-height:1.1}
+#c-msg{min-height:26px;margin:10px 0;font-weight:600}#c-ok{width:100%;min-height:60px;font-size:20px}#c-res{width:100%;margin-top:10px;border:2px solid var(--line)}
+</style>
+<div id="cadastro" hidden>
+<header class="top"><div><button data-ir="inicio" id="c-volta">‹ Início</button><h1 id="c-h">Cadastro</h1></div></header>
+<p class="aviso" hidden></p>
+<main class="view">
+<p class="n" id="c-intro">Informe seus dados e sua escala uma única vez. Fica tudo guardado só neste celular.</p>
+<div class="c"><label class="t" for="c-nome">Seu nome</label><input id="c-nome" maxlength="40" autocomplete="off"></div>
+<div class="c"><label class="t" for="c-ini">Primeiro dia de marcação</label><input type="date" id="c-ini" min="2020-01-01"></div>
+<h2>Sua escala</h2><p class="n">Marque os dias em que você trabalha e informe a entrada e a saída. O app já desconta 1h de almoço.</p>
+<div id="c-dias"></div>
+<button class="alt" id="c-rep" hidden></button>
+<div class="c" id="c-desde-w" hidden style="margin-top:20px"><label class="t" for="c-desde">A nova escala vale a partir de</label><input type="date" id="c-desde"><p class="n" style="margin-top:6px">Os dias anteriores continuam com a escala antiga. Para corrigir um erro de cadastro, use o primeiro dia de marcação.</p></div>
+<div id="c-tot"><span>Jornada semanal</span><b id="c-sem">–</b></div>
+<p class="n" id="c-conf">Confira se esse total bate com o seu contrato antes de confirmar.</p>
+<p id="c-msg" role="status"></p>
+<button class="main" id="c-ok">Confirmar cadastro</button>
+<button class="alt" id="c-res">Já uso o app: restaurar cópia</button>
+</main></div>
+
 <dialog id="dlg"><p id="dlg-t"></p><div class="dois"><button class="alt" id="nao">Cancelar</button><button class="main" id="sim">Confirmar</button></div></dialog>
 
 <script src="versao.js"></script><script src="armazem.js"></script>
 <script>{
-const INICIO='2026-12-21',COL='marcacoes';
+let INICIO,cad=null;
+const COL='marcacoes';
 const F=[['entrada','Entrada'],['almoco','Saída para o almoço'],['retorno','Retorno do almoço'],['saida','Saída']];
 const NOME={fds:'Final de semana',feriado:'Sem expediente'};
 const $=i=>document.getElementById(i),p2=n=>String(n).padStart(2,'0');
@@ -125,20 +158,25 @@ const SR='SR',temSR=r=>!!r&&F.some(([k])=>r[k]===SR);
 const min=t=>+t.slice(0,2)*60+ +t.slice(3);
 const hm=m=>Math.floor(m/60)+'h'+p2(m%60);
 // tolerância: marcação até 5 min antes ou depois do horário da escala vale como o horário da escala
-const TOL=5,ALMOCO=60,HORARIO=[null,[510,1080],[510,1080],[510,1080],[510,1080],[510,1050],null];
+const TOL=5,ALMOCO=60;
+// turno do dia s pela escala que valia naquela data: [entrada, saída] em minutos, ou null se não é dia de trabalho
+function turno(s){
+  if(!cad)return null;
+  let e=cad.escalas[0];for(const x of cad.escalas)if(x.desde<=s)e=x;
+  const h=e.dias[dt(s).getDay()];return h?h.map(min):null}
+const jornada=h=>h?h[1]-h[0]-ALMOCO:0;
 const ajusta=(m,alvo,t)=>Math.abs(m-alvo)<=t?alvo:m;
 // minutos trabalhados no dia s, ou null se falta entrada ou saída. Sem as duas marcações do almoço, desconta 1h;
 // na jornada reduzida com o almoço em branco, não houve pausa e nada é descontado
 const calc=(r,s)=>{
   if(!r||[r.entrada,r.saida].some(v=>!v||v===SR))return null;
-  let e=min(r.entrada),f=min(r.saida);const h=HORARIO[dt(s).getDay()];
+  let e=min(r.entrada),f=min(r.saida);const h=turno(s);
   if(h){e=ajusta(e,h[0],TOL);f=ajusta(f,h[1],TOL)}
   const tem=[r.almoco,r.retorno].every(v=>v&&v!==SR);
   return Math.max(0,f-e-(tem?ajusta(min(r.retorno)-min(r.almoco),ALMOCO,2*TOL):semPausa(r)?0:ALMOCO))};
 const semPausa=r=>!!r.reduzida&&!r.almoco&&!r.retorno;
-// escala: minutos por dia da semana (domingo a sábado), já sem 1h de almoço
-const ESCALA=[0,510,510,510,510,480,0];
-const extra=(s,m)=>Math.max(0,m-ESCALA[dt(s).getDay()]);
+// horas a mais: o que passa da jornada do dia; em dia fora da escala, tudo
+const extra=(s,m)=>Math.max(0,m-jornada(turno(s)));
 // período de ponto: do dia 16 ao dia 15 do mês seguinte, identificado pelo dia inicial
 const periodo=s=>{const d=dt(s);if(d.getDate()<16)d.setMonth(d.getMonth()-1,16);else d.setDate(16);return iso(d)};
 const proxP=p=>{const d=dt(p);d.setMonth(d.getMonth()+1);return iso(d)};
@@ -248,7 +286,7 @@ $('fds').onclick=()=>folga('fds');$('fer').onclick=()=>folga('feriado');
 $('apagar').onclick=async()=>{if(await confirma('Apagar o registro de '+curta(dia)+'? Não dá para desfazer.'))gravar(d=>d.delete(),s=>{delete dados[s];banco();if(dia===s)abrir(s,'Registro apagado.')})};
 async function mudar(s){if(s===dia)return;if(sujo&&(red()!==!!(dados[dia]||{}).reduzida||F.some(([k])=>lidos()[k]!==((dados[dia]||{})[k]||'')))&&!await confirma('Há horários não registrados em '+curta(dia)+'. Sair sem salvar?')){$('data').value=dia;return}abrir(s)}
 $('ant').onclick=()=>mudar(soma(dia,-1));$('prox').onclick=()=>mudar(soma(dia,1));
-$('data').min=INICIO;$('data').onchange=e=>{const v=e.target.value;if(v&&v>=INICIO)mudar(v);else e.target.value=dia};
+$('data').onchange=e=>{const v=e.target.value;if(v&&v>=INICIO)mudar(v);else e.target.value=dia};
 $('campos').oninput=e=>{if(e.target.value)marcaSR(e.target.id,false);editou(e.target.id)};
 $('campos').onclick=e=>{const{agora:k,sr}=e.target.dataset;if(sr)por(sr,lidos()[sr]===SR?'':SR);else if(k){const d=new Date();por(k,p2(d.getHours())+':'+p2(d.getMinutes()))}else return;editou(sr||k)};
 $('red').onclick=()=>{porRed(!red());editou('reduzida')};
@@ -284,48 +322,113 @@ $('guardar').onclick=async()=>{
   if(!ok)return;if(envio)await envio;
   const registros={...rasc,...dados},n=Object.keys(registros).length;
   if(!n)return bmsg('Ainda não há registros para copiar.',1);
-  baixar('Copia do ponto '+hoje()+'.json','application/json',JSON.stringify({formato:FORMATO,versao:1,criada:new Date().toISOString(),registros},null,1));
+  baixar('Copia do ponto '+hoje()+'.json','application/json',JSON.stringify({formato:FORMATO,versao:1,criada:new Date().toISOString(),cadastro:cad,registros},null,1));
   try{localStorage.setItem('ultimaCopia',hoje())}catch{}
   ultima();bmsg('Cópia com '+nDias(n)+' enviada para os downloads. Guarde o arquivo fora do celular.')};
+const ehData=s=>typeof s==='string'&&/^\d{4}-\d\d-\d\d$/.test(s)&&s>='2020-01-01'&&iso(dt(s))===s;
+const ehHora=h=>typeof h==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(h);
+function limpaCad(c){
+  if(typeof c.nome!=='string'||!c.nome.trim()||!ehData(c.inicio)||!Array.isArray(c.escalas)||!c.escalas.length)throw 0;
+  return{nome:c.nome.trim().slice(0,40),inicio:c.inicio,escalas:c.escalas.map(e=>{
+    if(!ehData(e.desde)||!e.dias||typeof e.dias!=='object')throw 0;
+    const dias={};for(let d=0;d<7;d++){const h=e.dias[d];if(!h)continue;if(!Array.isArray(h)||h.length!==2||!h.every(ehHora)||jornada(h.map(min))<=0)throw 0;dias[d]=[h[0],h[1]]}
+    if(!Object.keys(dias).length)throw 0;return{desde:e.desde,dias}}).sort((a,b)=>a.desde<b.desde?-1:1)}}
 // aceita só o que o app reconhece; qualquer coisa estranha recusa o arquivo inteiro
 function lerCopia(t){
   const o=JSON.parse(t);if(o.formato!==FORMATO||o.versao!==1||!o.registros||typeof o.registros!=='object')throw 0;
-  return Object.entries(o.registros).map(([s,v])=>{
-    if(!/^\d{4}-\d\d-\d\d$/.test(s)||iso(dt(s))!==s||s<INICIO||!v||!['trabalho','rascunho','fds','feriado'].includes(v.tipo))throw 0;
+  const c=o.cadastro?limpaCad(o.cadastro):null;
+  const l=Object.entries(o.registros).map(([s,v])=>{
+    if(!ehData(s)||!v||!['trabalho','rascunho','fds','feriado'].includes(v.tipo))throw 0;
     const n={tipo:v.tipo,data:s,atualizado:typeof v.atualizado==='string'?v.atualizado:new Date().toISOString()};
-    if(!NOME[v.tipo]){for(const[k]of F){const h=v[k]||'';if(h!==''&&h!==SR&&!/^([01]\d|2[0-3]):[0-5]\d$/.test(h))throw 0;n[k]=h}n.reduzida=v.reduzida===true}
-    return[s,n]})}
-$('restaurar').onclick=()=>$('arq').click();
+    if(!NOME[v.tipo]){for(const[k]of F){const h=v[k]||'';if(h!==''&&h!==SR&&!ehHora(h))throw 0;n[k]=h}n.reduzida=v.reduzida===true}
+    return[s,n]});
+  return{l,c}}
+$('restaurar').onclick=$('c-res').onclick=()=>$('arq').click();
 $('arq').onchange=async e=>{
   const a=e.target.files[0];e.target.value='';if(!a||!ok)return;
-  let l;try{l=lerCopia(await a.text())}catch{return bmsg('Este arquivo não é uma cópia de segurança válida do app. Nada foi alterado.',1)}
-  if(!l.length)return bmsg('A cópia está vazia. Nada foi alterado.',1);
+  const novo=!cad,diz=novo?cmsg:bmsg;
+  let l,c;try{({l,c}=lerCopia(await a.text()))}catch{return diz('Este arquivo não é uma cópia de segurança válida do app. Nada foi alterado.',1)}
+  if(!l.length&&!c)return diz('A cópia está vazia. Nada foi alterado.',1);
   if(envio)await envio;
   const ja=l.filter(([s])=>dados[s]||rasc[s]).length;
-  if(!await confirma('Restaurar '+nDias(l.length)+' da cópia?'+(ja?' '+nDias(ja)+' que já '+(ja===1?'existe':'existem')+' neste celular '+(ja===1?'será substituído.':'serão substituídos.'):'')))return bmsg('Restauração cancelada. Nada foi alterado.');
-  try{l.forEach(([s])=>delete fila[s]);guardaF();sujo=false;await db.gravarVarios(l);abrir(primeiro());banco();bmsg(nDias(l.length)+(l.length===1?' restaurado.':' restaurados.'))}
-  catch{bmsg('Não foi possível restaurar. Nada foi alterado.',1)}};
+  if(!await confirma('Restaurar '+nDias(l.length)+' da cópia'+(c?' de '+c.nome:'')+'?'+(ja?' '+nDias(ja)+' que já '+(ja===1?'existe':'existem')+' neste celular '+(ja===1?'será substituído.':'serão substituídos.'):'')+(c&&cad?' O cadastro também volta a ser o da cópia.':'')))return diz('Restauração cancelada. Nada foi alterado.');
+  // o primeiro dia de marcação nunca fica depois de um registro que existe
+  let k=c||cad;const menor=[...l.map(x=>x[0]),...Object.keys({...rasc,...dados})].sort()[0];
+  if(k&&menor&&menor<k.inicio)k={...k,inicio:menor};
+  try{l.forEach(([s])=>delete fila[s]);guardaF();sujo=false;await db.restaurar(l,k)}
+  catch{return diz('Não foi possível restaurar. Nada foi alterado.',1)}
+  const t=nDias(l.length)+(l.length===1?' restaurado.':' restaurados.');
+  if(k){usar(k);escolhido=true;abrir(primeiro());ir('banco');bmsg(t)}else{formCad();cmsg(t+' Agora confira sua escala e confirme.')}};
 
-const VS=['inicio','marcar','banco'];
-function tela(){const v=VS.includes(location.hash.slice(1))?location.hash.slice(1):'inicio';VS.forEach(x=>$(x).hidden=x!==v);if(v==='banco'){banco();ultima()}scrollTo(0,0)}
+// cadastro: nome, primeiro dia e escala por dia da semana
+const DS=[1,2,3,4,5,6,0],ND=['Domingo','Segunda-feira','Terça-feira','Quarta-feira','Quinta-feira','Sexta-feira','Sábado'];
+// escala que era fixa até a versão 1.0: só sugere a quem já tinha registros gravados nela
+const ANTIGA={1:['08:30','18:00'],2:['08:30','18:00'],3:['08:30','18:00'],4:['08:30','18:00'],5:['08:30','17:30']};
+let tocouCad=false;
+$('c-dias').innerHTML=DS.map(d=>`<div class="ds"><label><input type="checkbox" id="d${d}"><span>${ND[d]}</span><b id="j${d}"></b></label><div class="hs" id="h${d}"><label for="e${d}" style="display:block;min-height:0"><span>Entrada</span><input type="time" id="e${d}"></label><label for="s${d}" style="display:block;min-height:0"><span>Saída</span><input type="time" id="s${d}"></label></div></div>`).join('');
+const cmsg=(t,e)=>{$('c-msg').textContent=t;$('c-msg').className=e?'falta':''};
+function usar(c){cad=c;INICIO=c.inicio;$('data').min=INICIO}
+const diasCad=()=>Object.fromEntries(DS.filter(d=>$('d'+d).checked).map(d=>[d,[$('e'+d).value,$('s'+d).value]]));
+const modeloCad=()=>DS.find(d=>$('d'+d).checked&&$('e'+d).value&&$('s'+d).value);
+function contaCad(){
+  let t=0,falta=false;const c=diasCad(),n=Object.keys(c).length;
+  DS.forEach(d=>{const h=c[d];$('h'+d).hidden=!h;let j='Não trabalho';
+    if(h){const m=h[0]&&h[1]?jornada(h.map(min)):null;if(m===null||m<=0){falta=true;j=m===null?'':'Confira'}else{t+=m;j=hm(m)}}
+    $('j'+d).textContent=j});
+  $('c-sem').textContent=n&&!falta?hm(t):'–';
+  const m=modeloCad();$('c-rep').hidden=m===undefined||n<2;if(m!==undefined)$('c-rep').textContent='Repetir o horário de '+ND[m].toLowerCase()+' nos outros dias marcados'}
+function formCad(){
+  const antes=Object.keys({...rasc,...dados}).sort()[0],e=cad?cad.escalas[cad.escalas.length-1].dias:antes?ANTIGA:null;
+  $('c-nome').value=cad?cad.nome:'';$('c-ini').value=cad?cad.inicio:antes||hoje();
+  DS.forEach(d=>{const h=e&&e[d];$('d'+d).checked=e?!!h:d>0&&d<6;$('e'+d).value=h?h[0]:'';$('s'+d).value=h?h[1]:''});
+  $('c-desde').value=hoje();$('c-desde-w').hidden=!cad;$('c-volta').hidden=!cad;$('c-res').hidden=!!cad;$('c-intro').hidden=!!cad;
+  $('c-h').textContent=cad?'Meu cadastro':'Cadastro';$('c-ok').textContent=cad?'Salvar alterações':'Confirmar cadastro';
+  tocouCad=false;cmsg('');contaCad()}
+$('cadastro').oninput=()=>{tocouCad=true;cmsg('');contaCad()};
+$('c-rep').onclick=()=>{const m=modeloCad();DS.forEach(d=>{if($('d'+d).checked){$('e'+d).value=$('e'+m).value;$('s'+d).value=$('s'+m).value}});tocouCad=true;cmsg('');contaCad()};
+$('c-ok').onclick=async()=>{
+  if(!ok)return;
+  const nome=$('c-nome').value.trim(),inicio=$('c-ini').value,dias=diasCad(),n=Object.keys(dias);
+  if(!nome)return cmsg('Informe seu nome.',1);
+  if(!ehData(inicio))return cmsg('Informe o primeiro dia de marcação.',1);
+  const p=Object.keys({...rasc,...dados}).sort()[0];
+  if(p&&inicio>p)return cmsg('Já existe registro em '+curta(p)+'/'+p.slice(0,4)+'. O primeiro dia não pode ser depois dele.',1);
+  if(!n.length)return cmsg('Marque pelo menos um dia de trabalho.',1);
+  for(const d of DS){const h=dias[d];if(!h)continue;
+    if(!h[0]||!h[1])return cmsg('Preencha a entrada e a saída de '+ND[d].toLowerCase()+'.',1);
+    if(jornada(h.map(min))<=0)return cmsg(ND[d]+': a saída precisa ser mais de 1h depois da entrada, por causa do almoço.',1)}
+  const novo=!cad;let escalas=[{desde:inicio,dias}];
+  if(cad){escalas=cad.escalas;
+    if(JSON.stringify(escalas[escalas.length-1].dias)!==JSON.stringify(dias)){
+      const desde=$('c-desde').value;if(!ehData(desde))return cmsg('Informe a partir de quando vale a nova escala.',1);
+      escalas=[...escalas.filter(x=>x.desde<desde&&desde>inicio),{desde:desde<inicio?inicio:desde,dias}]}}
+  const c={nome,inicio,escalas};
+  try{await db.gravarCadastro(c)}catch{return cmsg('Não foi possível salvar. Tente de novo.',1)}
+  usar(c);tocouCad=false;escolhido=true;abrir(primeiro());ir(novo?'marcar':'inicio')};
+
+const VS=['inicio','marcar','banco','cadastro'];
+let falhou=false,vista='';
+function tela(){let v=VS.includes(location.hash.slice(1))?location.hash.slice(1):'inicio';if(!cad&&!falhou)v='cadastro';if(v==='cadastro'&&vista!==v)formCad();vista=v;VS.forEach(x=>$(x).hidden=x!==v);if(v==='banco'){banco();ultima()}scrollTo(0,0)}
 const ir=v=>{location.hash=v;tela()};
 addEventListener('hashchange',tela);
 document.querySelectorAll('[data-ir]').forEach(b=>b.onclick=()=>ir(b.dataset.ir));
-$('b-marcar').onclick=()=>ir('marcar');$('b-banco').onclick=()=>ir('banco');
+$('b-marcar').onclick=()=>ir('marcar');$('b-banco').onclick=()=>ir('banco');$('b-cad').onclick=()=>ir('cadastro');
 function relogio(){const d=new Date(),m=d.getMinutes();$('hh').setAttribute('transform',`rotate(${(d.getHours()%12)*30+m/2} 100 100)`);$('mm').setAttribute('transform',`rotate(${m*6} 100 100)`);$('hoje').textContent=cap(d.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'}))}
 relogio();setInterval(relogio,10000);
 
-function comecar(st){
-  abrir(st&&st.dia||primeiro());
-  if(st&&st.sujo){F.forEach(([k])=>por(k,st.c[k]));porRed(st.c.reduzida);sujo=true;escolhido=true;total()}
+async function comecar(){
+  INICIO=hoje();db=window.armazem;
+  let c=null;try{c=await db.lerCadastro()}catch{falhou=true}
+  if(c)usar(c);abrir(primeiro());
   tela();aviso('Carregando registros…');
   const lento=setTimeout(()=>aviso('O banco de dados ainda não respondeu. Feche e abra o app.'),10000);
   const falha=()=>{clearTimeout(lento);ok=false;botoes();aviso('Não foi possível abrir o banco de dados deste celular. Feche e abra o app.')};
-  {db=window.armazem;if(!db)return falha();
+  {if(falhou)return falha();
     const aplicar=q=>{
       const nd={},nr={};q.docs.forEach(d=>{const v=d.data();(v.tipo==='rascunho'?nr:nd)[d.id]=v});dados=nd;rasc=nr;
       if(!q.metadata.fromCache){clearTimeout(lento);ok=true;aviso('');for(const s in fila)if(dados[s])delete fila[s];guardaF()}
-      if(ok&&!escolhido){escolhido=true;if(!mexeu)abrir(primeiro())}
+      if(!cad){if(!$('cadastro').hidden&&!tocouCad&&!$('c-msg').textContent)formCad()}
+      else if(ok&&!escolhido){escolhido=true;if(!mexeu)abrir(primeiro())}
       else if(!salvando&&!(sujo&&dados[dia])&&assin()!==sig){sig=assin();preencher();situacao()}
       botoes();if(!$('banco').hidden)banco();if(ok)enviar()};
     addEventListener('visibilitychange',()=>{if(document.hidden)enviar();else if(!salvando&&!envio)db.collection(COL).get().then(q=>{if(!salvando&&!envio)aplicar(q)}).catch(()=>{})});

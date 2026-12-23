@@ -1,6 +1,6 @@
 # registro-de-ponto
 
-App pessoal de registro de ponto (PWA), instalável no Android e com uso sem internet.
+App de registro de ponto (PWA), instalável no Android e com uso sem internet. Cada pessoa cadastra a própria escala, e nada sai do celular dela.
 
 **Os registros ficam só no celular. Nunca envie cópias de segurança nem planilhas para este repositório: ele é público.**
 
@@ -12,7 +12,7 @@ App pessoal de registro de ponto (PWA), instalável no Android e com uso sem int
 Não mude o nome do repositório, do usuário, nem do banco em `armazem.js`: os registros já gravados deixariam de aparecer.
 
 ## Arquivos
-- `index.html`: telas e regras (escala, tolerância, período do dia 16 ao 15)
-- `armazem.js`: banco de dados no celular
+- `index.html`: telas e regras (cadastro da escala, tolerância de 5 min, almoço de 1h, período do dia 16 ao 15)
+- `armazem.js`: banco de dados no celular (registros e cadastro)
 - `sw.js` e `versao.js`: uso sem internet e atualização
 - `manifest.webmanifest`, `icones/`, `fontes/`: instalação e aparência (fonte Barlow, licença OFL)
