@@ -1,0 +1,29 @@
+// Banco de dados do app: fica só neste celular (IndexedDB), um registro por dia, com a data como chave.
+// ATENÇÃO em atualizações futuras: não mudar NOME nem LOJA, ou os registros já gravados deixam de aparecer.
+{
+const NOME='registro-de-ponto',LOJA='marcacoes';
+let base=null;const ouvintes=new Set();
+const abrir=()=>base||=new Promise((ok,erro)=>{
+  const p=indexedDB.open(NOME,1);
+  p.onupgradeneeded=()=>p.result.createObjectStore(LOJA);
+  p.onsuccess=()=>{p.result.onversionchange=()=>{p.result.close();base=null};p.result.onclose=()=>{base=null};ok(p.result)};
+  p.onerror=()=>{base=null;erro(p.error)}});
+async function ler(){
+  const b=await abrir();
+  return new Promise((ok,erro)=>{
+    const t=b.transaction(LOJA),l=t.objectStore(LOJA),k=l.getAllKeys(),v=l.getAll();
+    t.oncomplete=()=>ok({docs:k.result.map((id,i)=>({id,data:()=>v.result[i]})),metadata:{fromCache:false}});
+    t.onerror=t.onabort=()=>erro(t.error)})}
+// "strict": só confirma depois que o registro está gravado no armazenamento do aparelho
+async function gravar(fn){
+  const b=await abrir();
+  await new Promise((ok,erro)=>{const t=b.transaction(LOJA,'readwrite',{durability:'strict'});fn(t.objectStore(LOJA),t);t.oncomplete=ok;t.onerror=t.onabort=()=>erro(t.error||new Error('gravação cancelada'))});
+  const q=await ler();ouvintes.forEach(f=>f(q))}
+self.armazem={
+  doc(caminho){const id=caminho.split('/')[1];return{
+    set:v=>gravar(l=>l.put(v,id)),
+    update:v=>gravar((l,t)=>{const r=l.get(id);r.onsuccess=()=>r.result?l.put({...r.result,...v},id):t.abort()}),
+    delete:()=>gravar(l=>l.delete(id))}},
+  collection:()=>({get:ler,onSnapshot(f,erro){ouvintes.add(f);ler().then(f,erro)}}),
+  gravarVarios:lista=>gravar(l=>lista.forEach(([id,v])=>l.put(v,id)))};
+}

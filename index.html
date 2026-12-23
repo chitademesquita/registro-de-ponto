@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<title>Controle de horas</title>
+<meta name="description" content="Registro pessoal de ponto, guardado só no celular.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#2638b0">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icones/icone-192.png">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:Barlow;font-weight:500;font-display:swap;src:url(fontes/barlow-500.woff2) format('woff2')}
+@font-face{font-family:Barlow;font-weight:600;font-display:swap;src:url(fontes/barlow-600.woff2) format('woff2')}
+@font-face{font-family:Barlow;font-weight:700;font-display:swap;src:url(fontes/barlow-700.woff2) format('woff2')}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#12142b);--ink:light-dark(#14183d,#eef0ff);--soft:light-dark(#5a5f80,#a9aed0);--line:light-dark(#d5d8ea,#343860);--blue:#2638b0;--act:light-dark(#2638b0,#aab6ff);--red:light-dark(#c9261c,#ff8b80);--field:light-dark(#f0f2fc,#1d2145)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 17px/1.45 Barlow,system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+button{min-height:48px;border:0;border-radius:10px;cursor:pointer;font-weight:600;padding:8px 18px}
+button:disabled{opacity:.4;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.view{max-width:560px;margin:auto;padding:16px 16px 48px}
+.top{background:var(--blue);color:#fff}.top div{max-width:560px;margin:auto;padding:8px 16px;display:flex;align-items:center;gap:8px}
+.top h1{font-size:22px;margin:0;flex:1}.top button{background:none;color:#fff;padding:8px 10px}
+.main{background:var(--blue);color:#fff}.alt{background:var(--field);color:var(--ink)}
+#aviso{margin:0;padding:10px 16px;text-align:center;background:var(--field)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+#inicio{min-height:100%;background:var(--blue);color:#fff;display:grid;place-items:center;padding:24px 16px}
+#inicio>div{width:min(100%,380px);text-align:center}
+#inicio svg{width:min(66vw,250px);display:block;margin:0 auto 20px}
+#inicio h1{font-size:38px;line-height:1.05;margin:0 0 6px}#inicio p{margin:0 0 28px;color:#dfe3ff}
+#inicio button{width:100%;min-height:60px;font-size:19px;margin-bottom:12px;background:#fff;color:#14183d}
+#inicio button+button{background:#1a2888;color:#fff}
+#inicio p#versao{margin:16px 0 0;font-size:14px}#inicio p#nova{margin:12px 0 0}#inicio #nova button{background:#fff;color:#14183d;min-height:48px;margin:8px 0 0}
+#inicio :focus-visible{outline-color:#fff}
+</style>
+<main id="inicio"><div>
+<svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="104" r="94" fill="#1a2888"/><circle cx="100" cy="100" r="94" fill="#dfe3ff"/><circle cx="100" cy="100" r="84" fill="#fff"/><g id="ticks" stroke="#14183d" stroke-linecap="round"></g><line id="hh" x1="100" y1="108" x2="100" y2="56" stroke="#14183d" stroke-width="8" stroke-linecap="round"/><line id="mm" x1="100" y1="110" x2="100" y2="34" stroke="#14183d" stroke-width="5" stroke-linecap="round"/><circle cx="100" cy="100" r="7" fill="#c9261c"/></svg>
+<h1>Controle de horas</h1><p id="hoje"></p>
+<button id="b-marcar">Marcar horas</button><button id="b-banco">Banco de dados</button>
+<p id="nova" hidden>Há uma nova versão do app. <button id="b-nova">Atualizar agora</button></p>
+<p id="versao"></p>
+</div></main>
+
+<style>
+.dia{display:grid;grid-template-columns:48px 1fr 48px;align-items:center;text-align:center;gap:8px;margin-bottom:18px}
+.dia button{padding:0;font-size:24px}.dia h2{font-size:32px;line-height:1.05;margin:0}
+#data{border:0;background:none;min-height:44px;text-align:center;color:var(--soft);max-width:100%}
+.campo{display:grid;grid-template-columns:1fr auto 92px;gap:4px 8px;margin-bottom:14px}
+.campo label{grid-column:1/-1;font-weight:600}
+.campo input{width:100%;min-height:56px;font-size:19px;font-weight:600;border:2px solid var(--line);background:var(--field);border-radius:10px;padding:6px 8px}.campo input::-webkit-calendar-picker-indicator{margin-left:0;padding:0}
+.campo button{color:var(--act);padding:6px 12px;line-height:1.15}
+.campo button[aria-pressed]{color:var(--red);font-size:16px;padding:6px}.campo button[aria-pressed=true]{background:#c9261c;color:#fff}
+.campo.sr input{border-color:var(--red);color:var(--soft)}
+#red{width:100%;border:2px solid var(--line)}#red[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}#red-t{margin:8px 0 0;color:var(--soft);font-size:15px}
+#soma{display:flex;justify-content:space-between;align-items:baseline;gap:4px 16px;flex-wrap:wrap;margin:18px 0 12px}#soma b{font-size:28px}
+#msg{min-height:26px;margin:0 0 10px;font-weight:600}#msg.erro{color:var(--red)}
+#reg{width:100%;min-height:60px;font-size:20px}.dois{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.dois button{padding:8px;border:2px solid var(--line)}
+#apagar{background:none;color:var(--red);width:100%;margin-top:14px}
+dialog{border:0;border-radius:14px;background:var(--bg);color:var(--ink);padding:22px;width:min(90vw,380px)}dialog::backdrop{background:#0009}dialog p{margin:0 0 18px}
+</style>
+<div id="marcar" hidden>
+<header class="top"><div><button data-ir="inicio">‹ Início</button><h1>Marcar horas</h1><button data-ir="banco">Banco</button></div></header>
+<p class="aviso" hidden></p>
+<main class="view">
+<div class="dia"><button class="alt" id="ant" aria-label="Dia anterior">‹</button><div><h2 id="semana"></h2><input type="date" id="data" aria-label="Data da marcação"></div><button class="alt" id="prox" aria-label="Próximo dia">›</button></div>
+<div id="campos"></div>
+<button class="alt" id="red" aria-pressed="false">JORNADA REDUZIDA</button>
+<p id="red-t" hidden>Sem pausa para almoço? Deixe os dois campos do almoço em branco.</p>
+<div id="soma"><span>Horas trabalhadas</span><b id="total">–</b></div>
+<p id="msg" role="status"></p>
+<button class="main" id="reg">REGISTRAR</button>
+<div class="dois"><button class="alt" id="fds">FINAL DE SEMANA</button><button class="alt" id="fer">FERIADO</button></div>
+<button id="apagar" hidden>Apagar registro deste dia</button>
+</main></div>
+
+<style>
+#mes{width:100%;min-height:48px;border:2px solid var(--line);border-radius:10px;background:var(--field);padding:6px 12px;font-weight:600}
+.res{display:grid;grid-template-columns:repeat(5,auto);gap:14px 20px;margin:18px 0}.res b{display:block;font-size:34px;line-height:1.1}.res span{color:var(--soft);font-size:15px}
+table{width:100%;border-collapse:collapse;font-size:16px}th{text-align:center;font-size:13px;color:var(--soft);font-weight:600}
+th:first-child,td:first-child{text-align:left}th,td{padding:4px 2px;border-bottom:1px solid var(--line);text-align:center}
+td button{background:none;padding:4px 0;color:var(--act);text-align:left;white-space:nowrap}
+.off{color:var(--soft)}.falta{color:var(--red)}
+#banco .view{max-width:760px}td small{display:block;font-size:13px;color:var(--act);white-space:nowrap}#copia{margin-top:28px}#copia h2{font-size:22px;margin:0 0 6px}#copia p{margin:0 0 12px}#guardar{width:100%}#b-msg{margin-top:12px!important;font-weight:600}td.obs span{color:var(--soft)}td.obs{font-weight:500;text-align:left;font-size:14px;line-height:1.25;color:var(--red)}th:last-child{text-align:left;padding-left:8px}td.obs{padding-left:8px}.tot{font-weight:700}
+@media(max-width:600px){.res{grid-template-columns:1fr 1fr}.res div:first-child{grid-column:1/-1}table{font-size:14px}td button{white-space:normal;line-height:1.2;width:42px}td.obs{font-size:13px;padding-left:4px}th:last-child{padding-left:4px}}
+@media(max-width:420px){#banco .view{padding-inline:10px}th,td{padding-inline:1px}}
+@media(max-width:370px){#banco .view{padding-inline:6px}td.obs,th:last-child{padding-left:1px}}
+</style>
+<div id="banco" hidden>
+<header class="top"><div><button data-ir="inicio">‹ Início</button><h1>Banco de dados</h1><button data-ir="marcar">Marcar</button></div></header>
+<p class="aviso" hidden></p>
+<main class="view"><select id="mes" aria-label="Período de ponto"></select>
+<div class="res"><div><b id="r-h">–</b><span>horas no período</span></div><div><b id="r-x">–</b><span>horas a mais</span></div><div><b id="r-d">–</b><span>dias trabalhados</span></div><div><b id="r-p">–</b><span>dias pendentes</span></div><div><b id="r-rh">–</b><span>dias a corrigir no RH</span></div></div>
+<table><thead><tr><th>Dia</th><th>Entrada</th><th>Almoço</th><th>Retorno</th><th>Saída</th><th>Total</th><th>Obs.</th></tr></thead><tbody id="linhas"></tbody></table>
+<p class="off">Toque em um dia para corrigir.</p>
+<section id="copia"><h2>Cópia de segurança</h2>
+<p>Os registros ficam só neste celular. Baixe uma cópia a cada fechamento e guarde fora dele, como no Google Drive.</p>
+<p id="ultima"></p>
+<button class="main" id="guardar">Baixar cópia de segurança</button>
+<div class="dois"><button class="alt" id="restaurar">Restaurar cópia</button><button class="alt" id="baixar">Baixar planilha</button></div>
+<input type="file" id="arq" accept=".json,application/json" hidden>
+<p id="b-msg" role="status"></p></section></main></div>
+
+<dialog id="dlg"><p id="dlg-t"></p><div class="dois"><button class="alt" id="nao">Cancelar</button><button class="main" id="sim">Confirmar</button></div></dialog>
+
+<script src="versao.js"></script><script src="armazem.js"></script>
+<script>{
+const INICIO='2026-12-21',COL='marcacoes';
+const F=[['entrada','Entrada'],['almoco','Saída para o almoço'],['retorno','Retorno do almoço'],['saida','Saída']];
+const NOME={fds:'Final de semana',feriado:'Sem expediente'};
+const $=i=>document.getElementById(i),p2=n=>String(n).padStart(2,'0');
+const iso=d=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());
+const dt=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const soma=(s,n)=>{const d=dt(s);d.setDate(d.getDate()+n);return iso(d)};
+const hoje=()=>iso(new Date());
+const cap=s=>s[0].toUpperCase()+s.slice(1);
+const semana=s=>cap(dt(s).toLocaleDateString('pt-BR',{weekday:'long'}));
+const curta=s=>s.slice(8)+'/'+s.slice(5,7);
+const ehFds=s=>[0,6].includes(dt(s).getDay());
+const SR='SR',temSR=r=>!!r&&F.some(([k])=>r[k]===SR);
+const min=t=>+t.slice(0,2)*60+ +t.slice(3);
+const hm=m=>Math.floor(m/60)+'h'+p2(m%60);
+// tolerância: marcação até 5 min antes ou depois do horário da escala vale como o horário da escala
+const TOL=5,ALMOCO=60,HORARIO=[null,[510,1080],[510,1080],[510,1080],[510,1080],[510,1050],null];
+const ajusta=(m,alvo,t)=>Math.abs(m-alvo)<=t?alvo:m;
+// minutos trabalhados no dia s, ou null se falta entrada ou saída. Sem as duas marcações do almoço, desconta 1h;
+// na jornada reduzida com o almoço em branco, não houve pausa e nada é descontado
+const calc=(r,s)=>{
+  if(!r||[r.entrada,r.saida].some(v=>!v||v===SR))return null;
+  let e=min(r.entrada),f=min(r.saida);const h=HORARIO[dt(s).getDay()];
+  if(h){e=ajusta(e,h[0],TOL);f=ajusta(f,h[1],TOL)}
+  const tem=[r.almoco,r.retorno].every(v=>v&&v!==SR);
+  return Math.max(0,f-e-(tem?ajusta(min(r.retorno)-min(r.almoco),ALMOCO,2*TOL):semPausa(r)?0:ALMOCO))};
+const semPausa=r=>!!r.reduzida&&!r.almoco&&!r.retorno;
+// escala: minutos por dia da semana (domingo a sábado), já sem 1h de almoço
+const ESCALA=[0,510,510,510,510,480,0];
+const extra=(s,m)=>Math.max(0,m-ESCALA[dt(s).getDay()]);
+// período de ponto: do dia 16 ao dia 15 do mês seguinte, identificado pelo dia inicial
+const periodo=s=>{const d=dt(s);if(d.getDate()<16)d.setMonth(d.getMonth()-1,16);else d.setDate(16);return iso(d)};
+const proxP=p=>{const d=dt(p);d.setMonth(d.getMonth()+1);return iso(d)};
+const CURTO={entrada:'entrada',almoco:'almoço',retorno:'retorno',saida:'saída'};
+const erroOrdem=r=>{let u=null;for(const[k,n]of F)if(r[k]&&r[k]!==SR){if(u&&min(r[k])<=min(u[0]))return n+' precisa ser depois de '+u[1].toLowerCase()+'.';u=[r[k],n]}return''};
+const pend=s=>{const r=dados[s];return !r||(r.tipo==='trabalho'&&!temSR(r)&&calc(r,s)===null)};
+
+let db=null,dados={},ok=false,dia=INICIO,sujo=false,salvando=false,mes='',escolhido=false,mexeu=false;
+$('campos').innerHTML=F.map(([k,n])=>`<div class="campo"><label for="${k}">${n}</label><input type="time" id="${k}"><button class="alt" data-agora="${k}" aria-label="Usar hora atual em ${n}">Agora</button><button class="alt" data-sr="${k}" aria-pressed="false" aria-label="${n} sem registro">Sem registro</button></div>`).join('');
+$('ticks').innerHTML=[...Array(12)].map((_,i)=>`<line x1="100" y1="22" x2="100" y2="${i%3?28:34}" stroke-width="${i%3?3:5}" transform="rotate(${i*30} 100 100)"/>`).join('');
+
+const bsr=k=>document.querySelector(`[data-sr=${k}]`);
+const marcaSR=(k,v)=>{bsr(k).setAttribute('aria-pressed',v);$(k).parentElement.classList.toggle('sr',v)};
+const por=(k,v)=>{marcaSR(k,v===SR);const n=v===SR?'':v||'';if($(k).value!==n)$(k).value=n};
+const red=()=>$('red').getAttribute('aria-pressed')==='true';
+const porRed=v=>{$('red').setAttribute('aria-pressed',!!v);$('red-t').hidden=!v};
+const lidos=()=>({...Object.fromEntries(F.map(([k])=>[k,bsr(k).getAttribute('aria-pressed')==='true'?SR:$(k).value])),reduzida:red()});
+// rascunho: horários ainda não registrados. Vão para o banco com tipo 'rascunho'.
+// fila: alterações que ainda não chegaram ao banco, com cópia à parte para o caso de o app fechar antes
+let rasc={},fila={},timer=0,envio=null,sig='';
+const guardaF=()=>{try{localStorage.setItem('fila',JSON.stringify(fila));return true}catch{return false}};
+try{
+  fila=JSON.parse(localStorage.getItem('fila'))||{};
+}catch{}
+const algum=r=>!!r&&(!!r.reduzida||F.some(([k])=>r[k]));
+const assin=()=>JSON.stringify([dados[dia],rasc[dia]]);
+function editou(k){mexeu=true;total();
+  if(dados[dia]){sujo=true;msg('');return}
+  fila[dia]={...fila[dia],[k]:lidos()[k]};guardaF();situacao();
+  clearTimeout(timer);timer=setTimeout(enviar,700)}
+async function enviar(){
+  clearTimeout(timer);if(!ok||salvando||envio)return;
+  const s=Object.keys(fila)[0];if(!s)return;
+  const ch={...fila[s]},cheio=algum({...rasc[s],...ch}),d=db.doc(COL+'/'+s),atualizado=new Date().toISOString();let erro=false;
+  envio=Promise.resolve().then(async()=>{try{
+    if(!cheio){if(rasc[s])await d.delete()}
+    else if(rasc[s])await d.update({...ch,atualizado});
+    else await d.set({entrada:'',almoco:'',retorno:'',saida:'',...ch,tipo:'rascunho',data:s,atualizado});
+  }catch{erro=true}});
+  await envio;envio=null;
+  if(!erro){
+    if(fila[s]){for(const k in ch)if(fila[s][k]===ch[k])delete fila[s][k];if(!Object.keys(fila[s]).length)delete fila[s]}
+    guardaF();if(!dados[s]){if(cheio)rasc[s]={...rasc[s],...ch};else delete rasc[s]}
+  }
+  if(s===dia&&!dados[s]&&!salvando){sig=assin();erro?msg('Não foi possível guardar o rascunho. Tentando de novo.',1):situacao()}
+  if(erro)timer=setTimeout(enviar,15000);else enviar()}
+const msg=(t,e)=>{$('msg').textContent=t;$('msg').className=e?'erro':''};
+const aviso=t=>document.querySelectorAll('.aviso').forEach(e=>{e.textContent=t;e.hidden=!t});
+function total(){const r=lidos(),m=erroOrdem(r)?null:calc(r,dia);$('total').textContent=m===null?(temSR(r)?'RH':'–'):hm(m)}
+function botoes(){
+  const t=!ok||salvando,r=dados[dia];
+  $('reg').disabled=t||dia>hoje();$('fds').disabled=t||!ehFds(dia);$('fer').disabled=t;
+  $('reg').textContent=r?'ATUALIZAR REGISTRO':'REGISTRAR';$('apagar').hidden=!r;$('apagar').disabled=t;$('ant').disabled=dia<=INICIO}
+function preencher(){const r=dados[dia]||{...rasc[dia],...fila[dia]};F.forEach(([k])=>por(k,r[k]));porRed(r.reduzida);sujo=false;total()}
+const faltasRH=r=>F.filter(([k])=>r[k]===SR).map(x=>x[1].toLowerCase()).join(', ');
+function situacao(){const r=dados[dia];
+  msg(!r&&fila[dia]?'Salvando rascunho…':!r&&algum(rasc[dia])?'Rascunho guardado. Falta registrar.':r?(NOME[r.tipo]?'Registrado como '+NOME[r.tipo].toLowerCase()+'.':temSR(r)?'Registrado. Solicite ao RH a correção de: '+faltasRH(r)+'.':calc(r,dia)===null?'Registro incompleto. Complete os horários que faltam.':'Dia registrado.'):dia>hoje()?'Dia futuro: só é possível marcar folga.':'')}
+function abrir(s,m){dia=s<INICIO?INICIO:s;$('semana').textContent=semana(dia);$('data').value=dia;preencher();botoes();sig=assin();m?msg(m):situacao()}
+function primeiro(){for(let s=INICIO;s<=hoje();s=soma(s,1))if(pend(s))return s;return hoje()<INICIO?INICIO:hoje()}
+
+function banco(){
+  const h=hoje(),ds=Object.keys(dados).filter(s=>s>=INICIO),ult=[h,INICIO,...ds].sort().pop(),ms=[];
+  for(let p=periodo(INICIO);p<=ult;p=proxP(p))ms.unshift(p);
+  if(!ms.includes(mes))mes=periodo(h<INICIO?INICIO:h);
+  const br=s=>curta(s)+'/'+s.slice(0,4),fim=p=>soma(proxP(p),-1);
+  $('mes').innerHTML=ms.map(p=>`<option value="${p}">${br(p)} a ${br(fim(p))}</option>`).join('');$('mes').value=mes;
+  let tot=0,trab=0,pen=0,rh=0,ext=0;const ate=fim(mes);const tb=$('linhas');tb.textContent='';
+  for(let s=mes<INICIO?INICIO:mes;s<=ate;s=soma(s,1)){
+    const ra=!dados[s]&&algum({...rasc[s],...fila[s]})&&{...rasc[s],...fila[s]},r=dados[s]||ra;if(!r&&s>h)continue;
+    const tr=tb.insertRow(),b=document.createElement('button');
+    b.textContent=curta(s)+' '+semana(s).slice(0,3).toLowerCase();b.dataset.dia=s;tr.insertCell().append(b);
+    if(pend(s))pen++;
+    if(!r||NOME[r.tipo]){const c=tr.insertCell();c.colSpan=4;c.className=r?'off':'falta';c.textContent=r?NOME[r.tipo]:'Dia não marcado';tr.insertCell().textContent='–';tr.insertCell();continue}
+    F.forEach(([k])=>{const c=tr.insertCell();c.textContent=r[k]===SR?'–':r[k]||'–';if(r[k]===SR)c.className='falta'});
+    if(!ra&&temSR(r))rh++;
+    const m=ra?null:calc(r,s),c=tr.insertCell(),o=tr.insertCell();c.className='tot';o.className='obs';
+    c.textContent=m===null?'–':hm(m);
+    o.textContent=ra?'Falta registrar':temSR(r)?'Falar com RH: '+F.filter(([k])=>r[k]===SR).map(([k])=>CURTO[k]).join(', '):m===null?'Horário faltando':'';
+    if(r.reduzida){const e=document.createElement('span');e.textContent=(o.textContent?' · ':'')+'Jornada reduzida';o.append(e)}
+    if(ra)continue;trab++;if(m===null)continue;
+    tot+=m;const x=extra(s,m);ext+=x;
+    if(x){const e=document.createElement('small');e.textContent='+'+(x<60?x+' min':hm(x));c.append(e)}
+  }
+  $('r-h').textContent=ok?hm(tot):'–';$('r-x').textContent=ok?hm(ext):'–';$('r-d').textContent=ok?trab:'–';$('r-p').textContent=ok?pen:'–';$('r-rh').textContent=ok?rh:'–'}
+
+const confirma=t=>new Promise(r=>{$('dlg-t').textContent=t;$('dlg').returnValue='';$('sim').onclick=()=>$('dlg').close('s');$('nao').onclick=()=>$('dlg').close('');$('dlg').onclose=()=>r($('dlg').returnValue==='s');$('dlg').showModal()});
+async function gravar(fn,feito){
+  if(salvando||!ok)return;const s=dia;salvando=true;botoes();msg('Salvando…');
+  if(envio)await envio;const antes=fila[s];delete fila[s];guardaF();
+  try{await fn(db.doc(COL+'/'+s))}
+  catch(e){salvando=false;if(antes){fila[s]={...antes,...fila[s]};guardaF()}botoes();msg('Não foi possível salvar. Tente de novo.',1);return}
+  salvando=false;feito(s);enviar()}
+function salvar(r){return gravar(d=>d.set({...r,data:dia,atualizado:new Date().toISOString()}),s=>{
+  dados[s]=r;delete rasc[s];banco();if(dia!==s){botoes();return}
+  const n=primeiro();abrir(n,semana(s)+', '+curta(s)+', registrado.'+(temSR(r)?' Solicite ao RH a correção de: '+faltasRH(r)+'.':''))})}
+async function folga(t){const r=dados[dia];
+  if((r&&r.tipo==='trabalho')||algum(lidos())){if(!await confirma('Os horários de '+curta(dia)+' serão descartados e o dia ficará como '+NOME[t].toLowerCase()+'. Continuar?'))return}
+  salvar({tipo:t})}
+
+$('reg').onclick=()=>{const r=lidos();
+  if(F.some(([k])=>$(k).validity.badInput))return msg('Há um horário digitado pela metade.',1);
+  const f=F.filter(([k])=>!r[k]&&!(semPausa(r)&&(k==='almoco'||k==='retorno'))).map(x=>x[1].toLowerCase());
+  if(f.length)return msg('Preencha o horário ou toque em Sem registro: '+f.join(', ')+'.',1);
+  const e=erroOrdem(r);if(e)return msg(e,1);
+  salvar({tipo:'trabalho',...r})};
+$('fds').onclick=()=>folga('fds');$('fer').onclick=()=>folga('feriado');
+$('apagar').onclick=async()=>{if(await confirma('Apagar o registro de '+curta(dia)+'? Não dá para desfazer.'))gravar(d=>d.delete(),s=>{delete dados[s];banco();if(dia===s)abrir(s,'Registro apagado.')})};
+async function mudar(s){if(s===dia)return;if(sujo&&(red()!==!!(dados[dia]||{}).reduzida||F.some(([k])=>lidos()[k]!==((dados[dia]||{})[k]||'')))&&!await confirma('Há horários não registrados em '+curta(dia)+'. Sair sem salvar?')){$('data').value=dia;return}abrir(s)}
+$('ant').onclick=()=>mudar(soma(dia,-1));$('prox').onclick=()=>mudar(soma(dia,1));
+$('data').min=INICIO;$('data').onchange=e=>{const v=e.target.value;if(v&&v>=INICIO)mudar(v);else e.target.value=dia};
+$('campos').oninput=e=>{if(e.target.value)marcaSR(e.target.id,false);editou(e.target.id)};
+$('campos').onclick=e=>{const{agora:k,sr}=e.target.dataset;if(sr)por(sr,lidos()[sr]===SR?'':SR);else if(k){const d=new Date();por(k,p2(d.getHours())+':'+p2(d.getMinutes()))}else return;editou(sr||k)};
+$('red').onclick=()=>{porRed(!red());editou('reduzida')};
+$('mes').onchange=e=>{mes=e.target.value;banco()};
+$('linhas').onclick=async e=>{const s=e.target.dataset.dia;if(s){await mudar(s);ir('marcar')}};
+
+// planilha CSV (abre no Excel) com todos os períodos
+const hhmm=m=>p2(Math.floor(m/60))+':'+p2(m%60);
+function planilha(){
+  const br=s=>curta(s)+'/'+s.slice(0,4),h=v=>v===SR?'Sem registro':v||'';
+  const L=[['Período','Data','Dia','Situação','Entrada','Almoço','Retorno','Saída','Total','Horas a mais','Obs.']];
+  for(const s of Object.keys({...rasc,...dados}).sort()){
+    const r=dados[s]||rasc[s],ra=!dados[s],p=periodo(s),tr=!NOME[r.tipo],m=tr&&!ra?calc(r,s):null,o=[];
+    if(ra)o.push('Falta registrar');
+    if(tr&&temSR(r))o.push('Falar com RH: '+F.filter(([k])=>r[k]===SR).map(([k])=>CURTO[k]).join(', '));
+    if(r.reduzida)o.push('Jornada reduzida');
+    L.push([br(p)+' a '+br(soma(proxP(p),-1)),br(s),semana(s),NOME[r.tipo]||(ra?'Rascunho':'Trabalho'),...F.map(([k])=>tr?h(r[k]):''),m===null?'':hhmm(m),m===null?'':hhmm(extra(s,m)),o.join(' / ')])}
+  return '\ufeff'+L.map(l=>l.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(';')).join('\r\n')}
+function baixar(nome,tipo,texto){
+  const u=URL.createObjectURL(new Blob([texto],{type:tipo})),l=document.createElement('a');
+  l.href=u;l.download=nome;document.body.append(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
+const bmsg=(t,e)=>{$('b-msg').textContent=t;$('b-msg').className=e?'falta':''};
+const nDias=n=>n+(n===1?' dia':' dias');
+$('baixar').onclick=()=>{if(ok){baixar('Controle de horas '+hoje()+'.csv','text/csv;charset=utf-8',planilha());bmsg('Planilha enviada para os downloads.')}};
+
+// cópia de segurança: arquivo que o próprio app sabe restaurar
+const FORMATO='registro-de-ponto';
+function ultima(){let d='';try{d=localStorage.getItem('ultimaCopia')||''}catch{}
+  const velha=!d||d<periodo(hoje());
+  $('ultima').textContent=d?'Última cópia: '+curta(d)+'/'+d.slice(0,4)+(velha?'. O período já fechou: baixe uma nova.':'.'):'Nenhuma cópia baixada neste celular ainda.';
+  $('ultima').className=velha?'falta':'off'}
+$('guardar').onclick=async()=>{
+  if(!ok)return;if(envio)await envio;
+  const registros={...rasc,...dados},n=Object.keys(registros).length;
+  if(!n)return bmsg('Ainda não há registros para copiar.',1);
+  baixar('Copia do ponto '+hoje()+'.json','application/json',JSON.stringify({formato:FORMATO,versao:1,criada:new Date().toISOString(),registros},null,1));
+  try{localStorage.setItem('ultimaCopia',hoje())}catch{}
+  ultima();bmsg('Cópia com '+nDias(n)+' enviada para os downloads. Guarde o arquivo fora do celular.')};
+// aceita só o que o app reconhece; qualquer coisa estranha recusa o arquivo inteiro
+function lerCopia(t){
+  const o=JSON.parse(t);if(o.formato!==FORMATO||o.versao!==1||!o.registros||typeof o.registros!=='object')throw 0;
+  return Object.entries(o.registros).map(([s,v])=>{
+    if(!/^\d{4}-\d\d-\d\d$/.test(s)||iso(dt(s))!==s||s<INICIO||!v||!['trabalho','rascunho','fds','feriado'].includes(v.tipo))throw 0;
+    const n={tipo:v.tipo,data:s,atualizado:typeof v.atualizado==='string'?v.atualizado:new Date().toISOString()};
+    if(!NOME[v.tipo]){for(const[k]of F){const h=v[k]||'';if(h!==''&&h!==SR&&!/^([01]\d|2[0-3]):[0-5]\d$/.test(h))throw 0;n[k]=h}n.reduzida=v.reduzida===true}
+    return[s,n]})}
+$('restaurar').onclick=()=>$('arq').click();
+$('arq').onchange=async e=>{
+  const a=e.target.files[0];e.target.value='';if(!a||!ok)return;
+  let l;try{l=lerCopia(await a.text())}catch{return bmsg('Este arquivo não é uma cópia de segurança válida do app. Nada foi alterado.',1)}
+  if(!l.length)return bmsg('A cópia está vazia. Nada foi alterado.',1);
+  if(envio)await envio;
+  const ja=l.filter(([s])=>dados[s]||rasc[s]).length;
+  if(!await confirma('Restaurar '+nDias(l.length)+' da cópia?'+(ja?' '+nDias(ja)+' que já '+(ja===1?'existe':'existem')+' neste celular '+(ja===1?'será substituído.':'serão substituídos.'):'')))return bmsg('Restauração cancelada. Nada foi alterado.');
+  try{l.forEach(([s])=>delete fila[s]);guardaF();sujo=false;await db.gravarVarios(l);abrir(primeiro());banco();bmsg(nDias(l.length)+(l.length===1?' restaurado.':' restaurados.'))}
+  catch{bmsg('Não foi possível restaurar. Nada foi alterado.',1)}};
+
+const VS=['inicio','marcar','banco'];
+function tela(){const v=VS.includes(location.hash.slice(1))?location.hash.slice(1):'inicio';VS.forEach(x=>$(x).hidden=x!==v);if(v==='banco'){banco();ultima()}scrollTo(0,0)}
+const ir=v=>{location.hash=v;tela()};
+addEventListener('hashchange',tela);
+document.querySelectorAll('[data-ir]').forEach(b=>b.onclick=()=>ir(b.dataset.ir));
+$('b-marcar').onclick=()=>ir('marcar');$('b-banco').onclick=()=>ir('banco');
+function relogio(){const d=new Date(),m=d.getMinutes();$('hh').setAttribute('transform',`rotate(${(d.getHours()%12)*30+m/2} 100 100)`);$('mm').setAttribute('transform',`rotate(${m*6} 100 100)`);$('hoje').textContent=cap(d.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'}))}
+relogio();setInterval(relogio,10000);
+
+function comecar(st){
+  abrir(st&&st.dia||primeiro());
+  if(st&&st.sujo){F.forEach(([k])=>por(k,st.c[k]));porRed(st.c.reduzida);sujo=true;escolhido=true;total()}
+  tela();aviso('Carregando registros…');
+  const lento=setTimeout(()=>aviso('O banco de dados ainda não respondeu. Feche e abra o app.'),10000);
+  const falha=()=>{clearTimeout(lento);ok=false;botoes();aviso('Não foi possível abrir o banco de dados deste celular. Feche e abra o app.')};
+  {db=window.armazem;if(!db)return falha();
+    const aplicar=q=>{
+      const nd={},nr={};q.docs.forEach(d=>{const v=d.data();(v.tipo==='rascunho'?nr:nd)[d.id]=v});dados=nd;rasc=nr;
+      if(!q.metadata.fromCache){clearTimeout(lento);ok=true;aviso('');for(const s in fila)if(dados[s])delete fila[s];guardaF()}
+      if(ok&&!escolhido){escolhido=true;if(!mexeu)abrir(primeiro())}
+      else if(!salvando&&!(sujo&&dados[dia])&&assin()!==sig){sig=assin();preencher();situacao()}
+      botoes();if(!$('banco').hidden)banco();if(ok)enviar()};
+    addEventListener('visibilitychange',()=>{if(document.hidden)enviar();else if(!salvando&&!envio)db.collection(COL).get().then(q=>{if(!salvando&&!envio)aplicar(q)}).catch(()=>{})});
+    db.collection(COL).onSnapshot(q=>{aplicar(q);
+    },falha)}}
+comecar();
+
+// pede ao Android para não apagar os dados do app quando faltar espaço
+navigator.storage?.persist?.().catch(()=>{});
+// versão e atualização
+$('versao').textContent='Versão '+self.VERSAO;
+if('serviceWorker'in navigator){
+  let pediu=false;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(pediu)location.reload()});
+  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{
+    const ver=()=>{$('nova').hidden=!(reg.waiting&&navigator.serviceWorker.controller)};
+    const segue=w=>w?.addEventListener('statechange',ver);
+    ver();segue(reg.installing);reg.addEventListener('updatefound',()=>segue(reg.installing));
+    addEventListener('visibilitychange',()=>{if(!document.hidden)reg.update().catch(()=>{})});
+    $('b-nova').onclick=()=>{pediu=true;reg.waiting?.postMessage('atualizar')};
+  }).catch(()=>{})}
+}</script></body></html>
