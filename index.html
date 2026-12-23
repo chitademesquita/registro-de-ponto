@@ -99,7 +99,7 @@ table{width:100%;border-collapse:collapse;font-size:16px}th{text-align:center;fo
 th:first-child,td:first-child{text-align:left}th,td{padding:4px 2px;border-bottom:1px solid var(--line);text-align:center}
 td button{background:none;padding:4px 0;color:var(--act);text-align:left;white-space:nowrap}
 .off{color:var(--soft)}.falta{color:var(--red)}
-#banco .view{max-width:760px}td small{display:block;font-size:13px;color:var(--act);white-space:nowrap}#copia{margin-top:28px}#copia h2{font-size:22px;margin:0 0 6px}#copia p{margin:0 0 12px}#guardar{width:100%}#b-msg{margin-top:12px!important;font-weight:600}td.obs span{color:var(--soft)}td.obs{font-weight:500;text-align:left;font-size:14px;line-height:1.25;color:var(--red)}th:last-child{text-align:left;padding-left:8px}td.obs{padding-left:8px}.tot{font-weight:700}
+#banco .view{max-width:760px}td small{display:block;font-size:13px;color:var(--act);white-space:nowrap}#copia{margin-top:28px}#copia h2{font-size:22px;margin:0 0 6px}#copia p{margin:0 0 12px}#extrair{width:100%;min-height:60px;font-size:20px}#x-msg{margin:10px 0 0;font-weight:600}#b-msg{margin-top:12px!important;font-weight:600}td.obs span{color:var(--soft)}td.obs{font-weight:500;text-align:left;font-size:14px;line-height:1.25;color:var(--red)}th:last-child{text-align:left;padding-left:8px}td.obs{padding-left:8px}.tot{font-weight:700}
 @media(max-width:600px){.res{grid-template-columns:1fr 1fr}.res div:first-child{grid-column:1/-1}table{font-size:14px}td button{white-space:normal;line-height:1.2;width:42px}td.obs{font-size:13px;padding-left:4px}th:last-child{padding-left:4px}}
 @media(max-width:420px){#banco .view{padding-inline:10px}th,td{padding-inline:1px}}
 @media(max-width:370px){#banco .view{padding-inline:6px}td.obs,th:last-child{padding-left:1px}}
@@ -111,11 +111,12 @@ td button{background:none;padding:4px 0;color:var(--act);text-align:left;white-s
 <div class="res"><div><b id="r-h">–</b><span>horas no período</span></div><div><b id="r-x">–</b><span>horas a mais</span></div><div><b id="r-d">–</b><span>dias trabalhados</span></div><div><b id="r-p">–</b><span>dias pendentes</span></div><div><b id="r-rh">–</b><span>dias a corrigir no RH</span></div></div>
 <table><thead><tr><th>Dia</th><th>Entrada</th><th>Almoço</th><th>Retorno</th><th>Saída</th><th>Total</th><th>Obs.</th></tr></thead><tbody id="linhas"></tbody></table>
 <p class="off">Toque em um dia para corrigir.</p>
+<button class="main" id="extrair">EXTRAIR RELATÓRIO</button>
+<p id="x-msg" role="status"></p>
 <section id="copia"><h2>Cópia de segurança</h2>
 <p>Os registros ficam só neste celular. Baixe uma cópia a cada fechamento e guarde fora dele, como no Google Drive.</p>
 <p id="ultima"></p>
-<button class="main" id="guardar">Baixar cópia de segurança</button>
-<div class="dois"><button class="alt" id="restaurar">Restaurar cópia</button><button class="alt" id="baixar">Baixar planilha</button></div>
+<div class="dois"><button class="alt" id="guardar">Baixar cópia de segurança</button><button class="alt" id="restaurar">Restaurar cópia</button></div>
 <p class="off" style="margin-top:12px!important;font-size:15px">Para restaurar, escolha o arquivo .json nos Downloads, no Google Drive ou em outra pasta do celular.</p>
 <input type="file" id="arq" accept=".json,application/json,text/json,text/plain,application/octet-stream" hidden>
 <p id="b-msg" role="status"></p></section></main></div>
@@ -164,7 +165,7 @@ td button{background:none;padding:4px 0;color:var(--act);text-align:left;white-s
 
 <dialog id="dlg"><p id="dlg-t"></p><div class="dois"><button class="alt" id="nao">Cancelar</button><button class="main" id="sim">Confirmar</button></div></dialog>
 
-<script src="versao.js"></script><script src="armazem.js"></script>
+<script src="versao.js"></script><script src="armazem.js"></script><script src="relatorio.js"></script>
 <script>{
 let INICIO,cad=null;
 const COL='marcacoes';
@@ -326,21 +327,34 @@ $('sal').onclick=async()=>{
   if(liga&&(l.almoco||l.retorno)&&(!await confirma('As marcações do almoço deste dia serão apagadas. Continuar?')||d!==dia))return;
   if(liga)for(const k of['almoco','retorno']){por(k,'');editou(k)}
   porTipo({semAlmoco:liga,reduzida:red()});editou('semAlmoco')};
-$('mes').onchange=e=>{mes=e.target.value;banco()};
+$('mes').onchange=e=>{mes=e.target.value;$('x-msg').textContent='';banco()};
 $('linhas').onclick=async e=>{const s=e.target.dataset.dia;if(s){await mudar(s);ir('marcar')}};
 
-// planilha CSV (abre no Excel) com todos os períodos
-const hhmm=m=>p2(Math.floor(m/60))+':'+p2(m%60);
-function planilha(){
-  const br=s=>curta(s)+'/'+s.slice(0,4),h=v=>v===SR?'Sem registro':v||'';
-  const L=[['Período','Data','Dia','Situação','Entrada','Almoço','Retorno','Saída','Total','Horas a mais','Obs.']];
-  for(const s of Object.keys({...rasc,...dados}).sort()){
-    const r=dados[s]||rasc[s],ra=!dados[s],p=periodo(s),tr=!NOME[r.tipo],m=tr&&!ra?calc(r,s):null,o=[];
-    if(ra)o.push('Falta registrar');
-    if(tr&&temSR(r))o.push('Falar com RH: '+F.filter(([k])=>r[k]===SR).map(([k])=>CURTO[k]).join(', '));
-    if(r.semAlmoco)o.push('Sem almoço');if(r.reduzida)o.push('Jornada reduzida');
-    L.push([br(p)+' a '+br(soma(proxP(p),-1)),br(s),semana(s),NOME[r.tipo]||(ra?'Rascunho':'Trabalho'),...F.map(([k])=>tr?h(r[k]):''),m===null?'':hhmm(m),m===null?'':hhmm(extra(s,m)),o.join(' / ')])}
-  return '\ufeff'+L.map(l=>l.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(';')).join('\r\n')}
+// relatório em PDF do período escolhido na tela
+const NC=['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
+const listar=l=>l.length>1?l.slice(0,-1).join(', ')+' e '+l[l.length-1]:l[0];
+function dadosRelatorio(p){
+  const h=hoje(),ate=soma(proxP(p),-1),br=s=>curta(s)+'/'+s.slice(0,4),dias=[];
+  // escala do fim do período; se mudou no meio, o cabeçalho avisa
+  const vale=cad.escalas.filter(x=>x.desde<=ate),e=vale[vale.length-1]||cad.escalas[0],g=[];
+  for(const d of DS){const x=e.dias[d];if(!x)continue;const u=g[g.length-1];
+    if(u&&u.x.join()===x.join()&&(u.f%7)+1===(d||7))u.f=d;else g.push({i:d,f:d,x})}
+  const jornadas=g.map(({i,f,x})=>[i===f?NC[i]:NC[i]+' a '+NC[f].toLowerCase(),x.join(' às '),hm(jornada(x.map(min)))+' por dia']);
+  let tot=0,ext=0,trab=0,pen=0,rh=0;
+  for(let s=p;s<=ate;s=soma(s,1)){
+    const ra=!dados[s]&&algum({...rasc[s],...fila[s]})&&{...rasc[s],...fila[s]},r=dados[s]||ra,l={data:curta(s),dia:NC[dt(s).getDay()]};dias.push(l);
+    if(!r){if(s<INICIO){l.folga=true;l.texto='Antes do primeiro dia'}else if(s<=h){l.texto='Dia não marcado';l.pend=true;pen++}continue}
+    if(NOME[r.tipo]){l.folga=true;l.texto=NOME[r.tipo];continue}
+    l.horas=F.map(([k])=>r[k]);
+    if(ra){l.obs='Falta registrar';l.pend=true;if(s<=h)pen++;continue}
+    trab++;const m=calc(r,s),sr=F.filter(([k])=>r[k]===SR).map(([k])=>CURTO[k]),o=[];
+    if(m!==null){tot+=m;l.total=hm(m);const x=extra(s,m);if(x){ext+=x;l.mais=hm(x)}}
+    if(sr.length){rh++;l.rh=true;o.push('RH: '+(sr.length>2?sr.length+' horários':listar(sr)))}
+    if(r.semAlmoco)o.push(o.length?'sem almoço':'Sem almoço');if(r.reduzida)o.push(o.length?'jornada reduzida':'Jornada reduzida');
+    l.obs=o.join(', ')}
+  return{nome:cad.nome,periodo:br(p)+' a '+br(ate),mudou:vale.length>1&&e.desde>p?curta(e.desde):'',jornada:jornadas,semanal:hm(DS.reduce((t,d)=>t+(e.dias[d]?jornada(e.dias[d].map(min)):0),0)),
+    dias,total:hm(tot),mais:'+'+hm(ext),gerado:br(h),
+    resumo:[[hm(tot),'horas no período'],[hm(ext),'horas a mais'],[trab,trab===1?'dia trabalhado':'dias trabalhados'],[pen,pen===1?'dia não marcado':'dias não marcados',pen>0],[rh,rh===1?'dia a corrigir no RH':'dias a corrigir no RH',rh>0]]}}
 function baixar(nome,tipo,texto){
   const u=URL.createObjectURL(new Blob([texto],{type:tipo})),l=document.createElement('a');
   l.href=u;l.download=nome;document.body.append(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
@@ -356,7 +370,14 @@ async function entregar(nome,tipo,texto){
   baixar(nome,tipo,texto);return true}
 const bmsg=(t,e)=>{$('b-msg').textContent=t;$('b-msg').className=e?'falta':''};
 const nDias=n=>n+(n===1?' dia':' dias');
-$('baixar').onclick=async()=>{if(ok&&await entregar('Controle de horas '+hoje()+'.csv','text/csv;charset=utf-8',planilha()))bmsg(IOS?'Planilha gerada.':'Planilha enviada para os downloads.')};
+let gerando=false;
+$('extrair').onclick=async()=>{
+  if(!ok||gerando)return;gerando=true;$('extrair').disabled=true;const x=(t,e)=>{$('x-msg').textContent=t;$('x-msg').className=e?'falta':''};
+  const p=mes;x('Gerando relatório…');
+  try{const pdf=await relatorio.gerar(dadosRelatorio(p));
+    x(await entregar('Registro de ponto '+p+' a '+soma(proxP(p),-1)+'.pdf','application/pdf',pdf)?(IOS?'Relatório gerado.':'Relatório enviado para os downloads.'):'Relatório cancelado.')}
+  catch{x('Não foi possível gerar o relatório. Tente de novo.',1)}
+  gerando=false;$('extrair').disabled=false};
 
 // cópia de segurança: arquivo que o próprio app sabe restaurar
 const FORMATO='registro-de-ponto';
@@ -473,7 +494,7 @@ $('c-ok').onclick=async()=>{
 
 const VS=['inicio','marcar','banco','cadastro'];
 let falhou=false,vista='';
-function tela(){let v=VS.includes(location.hash.slice(1))?location.hash.slice(1):'inicio';const novo=!cad&&!falhou;if(novo&&v!=='cadastro')v='inicio';if(v==='cadastro'&&vista!==v&&!(novo&&tocouCad))formCad();vista=v;$('i-novo').hidden=!novo;$('i-uso').hidden=novo;$('i-msg').textContent='';VS.forEach(x=>$(x).hidden=x!==v);if(v==='banco'){banco();ultima()}scrollTo(0,0)}
+function tela(){let v=VS.includes(location.hash.slice(1))?location.hash.slice(1):'inicio';const novo=!cad&&!falhou;if(novo&&v!=='cadastro')v='inicio';if(v==='cadastro'&&vista!==v&&!(novo&&tocouCad))formCad();vista=v;$('i-novo').hidden=!novo;$('i-uso').hidden=novo;$('i-msg').textContent='';VS.forEach(x=>$(x).hidden=x!==v);if(v==='banco'){banco();ultima();$('x-msg').textContent='';relatorio.preparar().catch(()=>{})}scrollTo(0,0)}
 const ir=v=>{location.hash=v;tela()};
 addEventListener('hashchange',tela);
 document.querySelectorAll('[data-ir]').forEach(b=>b.onclick=()=>ir(b.dataset.ir));
